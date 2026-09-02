@@ -238,6 +238,26 @@ Every LinkedIn post goes through this sequence. Claude runs it, not Emmanuel:
 
 Post schedule is hard: **8AM WAT, minimum 48h between posts**. Current schedule in `concepts/linkedin-content-strategy.md`.
 
+**Caption standard — enforced on every post (2026-08-20):**
+
+Before writing any LinkedIn caption, run this check:
+
+**Hook first.** LinkedIn shows ~3 lines before "see more." Both hook lines must pass:
+- Line 1: specific number or action word. Never starts with "I". Creates immediate curiosity.
+- Line 2: short. Creates tension, irony, or counterintuitive pull. Forces the read.
+If both lines don't stop the scroll — rewrite. Do not proceed.
+
+**AI slop kill list — any of these = rewrite immediately:**
+"Full stop." / "Genuinely curious" / "Let's be honest" / "Here's what nobody tells you" / "systems gap" / "productivity problem" / "streamline" / "leverage" / "Game changer" / "This is why I do what I do" / quotable aphorisms that would look good as a carousel graphic
+
+**Structure rules:**
+- Max 1 parallel triplet (3 items same structure in a row = AI cadence)
+- Register must drift 2x minimum: fragments, frustrated asides, tonal shifts
+- No neat summary. End on a blunt question or abrupt observation.
+- No hashtags in caption body — first comment only, within 60 seconds
+
+Full framework: `concepts/linkedin-caption-framework.md`
+
 ---
 
 ### Tool-First Rule — Before Any Repeatable Task
@@ -1182,12 +1202,27 @@ python scripts/prospector.py --source maps --query "video production agency Chic
 
 # DesignRush agencies (high-budget prospects — SERAMAN-type)
 python scripts/prospector.py --source dr --category social-media --limit 15 --auto
+python scripts/prospector.py --source dr --category social-media --limit 15 --pages 3 --auto  # sweep 3 pages at once
 python scripts/prospector.py --source dr --category video --limit 10 --dry-run  # video-production agencies
 python scripts/prospector.py --source dr --category content --limit 20 --auto
 python scripts/prospector.py --source dr --category digital --limit 15 --auto
 
 # Categories for --source dr:
 # social-media | content | video | digital | email | ecommerce | seo | branding | automation | app-dev
+
+# --pages N: sweep N consecutive DesignRush pages in one command (e.g. --pages 3 = pages 1, 2, 3)
+# --page N: start from a specific page (combine: --page 4 --pages 3 = pages 4, 5, 6)
+
+# Reddit pain-signal prospecting (people publicly describing ops problems)
+python scripts/prospector.py --source reddit --limit 15 --auto
+python scripts/prospector.py --source reddit --query "agency reporting takes forever" --limit 10 --dry-run
+
+# Hacker News pain-signal (technical founders describing manual ops problems)
+python scripts/prospector.py --source hn --limit 15 --auto
+python scripts/prospector.py --source hn --query "automate reporting" --limit 10 --dry-run
+
+# Signal: "pain_expressed" — lead already described their problem publicly
+# Email references their exact quote. Opens at much higher rate than cold demographic outreach.
 ```
 
 **What it does per prospect:**
@@ -1567,6 +1602,7 @@ Check logs when a task appears stuck: `Get-Content logs\emailwatcher.log -Tail 5
 | Remove all Tier 3 daemons | `.\scripts\setup_scheduler.ps1 -Uninstall` (Admin PowerShell) |
 | Prospect from Google Maps | `python scripts/prospector.py --source maps --query "..." --limit N --auto` |
 | Prospect from DesignRush (agencies) | `python scripts/prospector.py --source dr --category social-media --limit N --auto` |
+| Sweep multiple DR pages at once | `python scripts/prospector.py --source dr --category [cat] --limit 15 --pages 3 --auto` |
 | See outreach pipeline | `python scripts/outreach.py --scan` |
 | Queue outreach email | `python scripts/outreach.py --prospect [slug]` |
 | Queue all prospect emails | `python scripts/outreach.py --all` |

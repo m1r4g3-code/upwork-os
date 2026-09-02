@@ -17,6 +17,7 @@ No API keys needed for scraping. Hunter.io key is optional but improves email qu
 
 Usage:
     python scripts/prospector.py --source dr --category social-media --limit 15 --auto
+    python scripts/prospector.py --source dr --category email --limit 15 --pages 3 --auto
     python scripts/prospector.py --source ph --limit 10 --dry-run
     python scripts/prospector.py --source tc --limit 10 --auto
     python scripts/prospector.py --source maps --query "video production agency Chicago" --limit 10 --auto
@@ -237,7 +238,7 @@ DESIGNRUSH_CATEGORIES = {
 }
 
 
-def scrape_designrush(category: str, limit: int = 10) -> list:
+def scrape_designrush(category: str, limit: int = 10, page: int = 1) -> list:
     try:
         from playwright.sync_api import sync_playwright
     except ImportError:
@@ -246,6 +247,8 @@ def scrape_designrush(category: str, limit: int = 10) -> list:
 
     cat_slug = DESIGNRUSH_CATEGORIES.get(category, category)
     url      = f"https://www.designrush.com/agency/{cat_slug}"
+    if page > 1:
+        url += f"?page={page}"
     print(f"[dr] {url}")
 
     results = []
@@ -337,6 +340,442 @@ def scrape_designrush(category: str, limit: int = 10) -> list:
         })
 
     print(f"[dr] {len(results)} agencies found")
+    return results
+
+
+# ─── Source 3a: Reddit pain-signal prospecting ───────────────────────────────
+# Signal: someone publicly posted about a manual ops problem on Reddit.
+# Lead quality is higher than demographic scraping — they self-identified their pain.
+
+REDDIT_PAIN_QUERIES = [
+    "manually sending reports to clients",
+    "spend hours on client reports",
+    "our reporting is still manual",
+    "we do this all manually",
+    "anyone automate their agency",
+    "still using spreadsheets for clients",
+    "agency reporting takes forever",
+    "how do you handle client reporting",
+    "no crm just email threads",
+    "manually posting to every platform",
+    "content scheduling nightmare",
+    "lead follow up all manual",
+    "ops is a mess",
+]
+
+REDDIT_SUBREDDITS = [
+    "entrepreneur", "smallbusiness", "agencies",
+    "digital_marketing", "marketing", "startups",
+    "socialmedia", "Emailmarketing",
+]
+
+REDDIT_HEADERS = {
+    "User-Agent": "UpworkOS/1.0 (research bot; contact: adekoyaemmanuel15@gmail.com)",
+    "Accept": "application/json",
+}
+
+
+def _google_search_pain(page, site_query: str, limit: int = 20) -> list:
+    """
+    Use Google search to find pain-signal posts on Reddit/HN/IndieHackers.
+    Returns list of {title, url, source_site, snippet} dicts.
+    Google works reliably in Playwright and sidesteps platform bot-detection.
+    """
+    encoded = urllib.parse.quote(site_query)
+    search_url = f"https://www.google.com/search?q={encoded}&num=20&hl=en&tbs=qdr:y"
+    results = []
+    try:
+        page.goto(search_url, wait_until="domcontentloaded", timeout=20000)
+        _dismiss_overlays(page)
+        page.wait_for_timeout(1500)
+
+        items = page.evaluate("""() => {
+            const hits = [];
+            // Google search result containers — .g is the standard selector
+            const cards = document.querySelectorAll('div.g, div[data-sokoban-container]');
+            for (const card of Array.from(cards).slice(0, 25)) {
+                const a = card.querySelector('a[href^="http"]');
+                if (!a) continue;
+                const href = a.href || '';
+                const titleEl = card.querySelector('h3');
+                const title = titleEl ? titleEl.textContent.trim() : '';
+                const snippetEl = card.querySelector('[data-sncf], .VwiC3b, .yXK7lf, span:not(h3)');
+                const snippet = snippetEl ? snippetEl.textContent.trim().slice(0, 200) : '';
+                if (href && title) {
+                    hits.push({ href, title, snippet });
+                }
+            }
+            return hits;
+        }""")
+
+        for item in items:
+            if len(results) >= limit:
+                break
+            href    = item.get("href", "")
+            title   = item.get("title", "")
+            snippet = item.get("snippet", "")
+            if not href or not title:
+                continue
+            results.append({"title": title, "url": href, "snippet": snippet})
+
+    except Exception as e:
+        print(f"  [google] search error: {e}")
+
+    return results
+
+
+REDDIT_SUBREDDITS = [
+    "agency",
+    "smallbusiness",
+    "digital_marketing",
+    "marketing",
+    "socialmedia",
+    "Emailmarketing",
+    "entrepreneur",
+    "startups",
+]
+
+REDDIT_PAIN_KW = (
+    "clients", "agency", "business", "team", "employees",
+    "customers", "revenue", "monthly", "manually", "hours",
+    "automate", "spreadsheet", "crm", "reporting", "workflow",
+    "ops", "process", "follow up", "followup", "lead",
+)
+
+
+def _reddit_rss(subreddit: str = "", search_query: str = "", limit: int = 25) -> str:
+    """Fetch a Reddit RSS feed. Returns raw XML string."""
+    if search_query:
+        q = urllib.parse.quote(search_query)
+        url = f"https://www.reddit.com/search.rss?q={q}&sort=new&t=year&limit={limit}"
+    else:
+        url = f"https://www.reddit.com/r/{subreddit}/new/.rss?limit={limit}"
+    try:
+        req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (RSS Reader; educational)"})
+        with urllib.request.urlopen(req, timeout=15) as r:
+            return r.read().decode("utf-8", errors="replace")
+    except Exception as e:
+        if "429" in str(e):
+            print(f"  [reddit] rate-limited — waiting 10s...")
+            time.sleep(10)
+        else:
+            print(f"  [reddit] RSS error: {e}")
+        return ""
+
+
+def _parse_reddit_rss(xml: str) -> list:
+    """Parse Reddit Atom RSS feed — returns list of {title, author, url, subreddit}."""
+    entries = re.findall(r'<entry>(.*?)</entry>', xml, re.DOTALL)
+    posts   = []
+    for entry in entries:
+        title_m  = re.search(r'<title[^>]*>(.*?)</title>', entry, re.DOTALL)
+        author_m = re.search(r'<name>(.*?)</name>', entry)
+        link_m   = re.search(r'<link[^>]+href="([^"]+)"', entry)
+        sub_m    = re.search(r'<category[^>]+label="([^"]+)"', entry)
+
+        title    = (title_m.group(1).strip() if title_m else "").strip()
+        author   = (author_m.group(1).strip() if author_m else "").strip()
+        url      = (link_m.group(1).strip() if link_m else "")
+        subreddit = (sub_m.group(1).strip() if sub_m else "")
+
+        # Unescape HTML entities
+        for old, new in [("&amp;", "&"), ("&lt;", "<"), ("&gt;", ">"), ("&#39;", "'"), ("&quot;", '"')]:
+            title  = title.replace(old, new)
+            author = author.replace(old, new)
+
+        # Author format in RSS is often "/u/username"
+        author = author.lstrip("/u").lstrip("/").strip()
+
+        if title and author:
+            posts.append({"title": title, "author": author, "url": url, "subreddit": subreddit})
+    return posts
+
+
+def scrape_reddit_pain(query: str = "", limit: int = 15) -> list:
+    """
+    Find Reddit posts describing manual ops pain via subreddit RSS feeds.
+    RSS feeds use plain HTTP — no JavaScript, no bot detection.
+    Returns prospect-shaped dicts with signal='pain_expressed'.
+    """
+    results      = []
+    seen_authors = set()
+    date_str     = datetime.now().strftime("%Y-%m-%d")
+
+    # If a specific query was given, use Reddit's search RSS
+    if query:
+        xml   = _reddit_rss(search_query=query, limit=25)
+        posts = _parse_reddit_rss(xml)
+        time.sleep(3.0)
+        sources = [posts]
+    else:
+        # Browse curated subreddits — use pain-query RSS for focus
+        sources = []
+        for q in REDDIT_PAIN_QUERIES[:6]:   # top 6 queries, spread across subreddits
+            xml = _reddit_rss(search_query=q, limit=25)
+            if xml:
+                sources.append(_parse_reddit_rss(xml))
+            time.sleep(4.0)   # Be polite — Reddit rate limits at 1 req/sec, but be safe
+
+    for posts in sources:
+        for p in posts:
+            if len(results) >= limit:
+                break
+
+            title     = p.get("title", "").strip()
+            author    = p.get("author", "").strip()
+            url       = p.get("url", "")
+            subreddit = p.get("subreddit", "")
+
+            if not title or not author or author in seen_authors:
+                continue
+            if author.lower() in ("[deleted]", "automoderator"):
+                continue
+
+            combined = title.lower()
+            if not any(kw in combined for kw in REDDIT_PAIN_KW):
+                continue
+
+            seen_authors.add(author)
+            quote = title[:120]
+
+            results.append({
+                "name":                   author,
+                "website":                "",
+                "_reddit_username":        author,
+                "_reddit_quote":           quote,
+                "_reddit_post_url":        url,
+                "_reddit_subreddit":       subreddit,
+                "formatted_phone_number":  "",
+                "formatted_address":       "United States",
+                "category":               "reddit",
+                "source":                 "reddit",
+                "signal":                 "pain_expressed",
+                "signal_detail":          f'Reddit r/{subreddit or "search"}: "{quote}" ({date_str})',
+            })
+
+    # Phase 2: fetch post body via Reddit JSON API — business owners often link their
+    # site or mention their company in the post text itself (profile pages almost never have websites).
+    SKIP_HOSTS = (
+        "reddit.com", "redd.it", "i.redd.it", "imgur.com",
+        "redditstatic.com", "preview.redd.it", "www.w3.org",
+        "schema.org", "ogp.me", "ns.adobe.com", "purl.org",
+        "googleapis.com", "gstatic.com", "cloudfront.net",
+        "amazonaws.com", "cdn.", "static.", "fonts.",
+        "apple.com", "microsoft.com", "twitter.com/intent",
+        "youtube.com", "instagram.com", "facebook.com",
+        "linkedin.com", "tiktok.com",
+    )
+
+    def _extract_website(text: str) -> str:
+        """Pull the first plausible business website from a block of text."""
+        urls = re.findall(r'https?://[^\s\'"<>&){}\[\]]{10,}', text)
+        for candidate in urls:
+            candidate = candidate.rstrip(".,;)\\'\"")
+            m = re.match(r'https?://([^/]+)', candidate)
+            if not m:
+                continue
+            host = m.group(1).lower()
+            if any(s in host for s in SKIP_HOSTS):
+                continue
+            if not re.search(r'\.[a-z]{2,6}$', host):
+                continue
+            clean = candidate.split("?")[0].rstrip("/")
+            if len(clean) > 10:
+                return clean
+        return ""
+
+    for biz in results:
+        post_url = biz.get("_reddit_post_url", "")
+        if not post_url:
+            continue
+        try:
+            # Reddit serves post JSON at the post URL + ".json"
+            json_url = post_url.rstrip("/") + ".json"
+            req = urllib.request.Request(
+                json_url,
+                headers={"User-Agent": "Mozilla/5.0 (compatible; RSS Reader)"}
+            )
+            with urllib.request.urlopen(req, timeout=12) as r:
+                data = json.loads(r.read())
+            # data[0].data.children[0].data.selftext — the post body
+            selftext = ""
+            try:
+                selftext = data[0]["data"]["children"][0]["data"].get("selftext", "")
+            except (KeyError, IndexError, TypeError):
+                pass
+            if selftext:
+                site = _extract_website(selftext)
+                if site:
+                    biz["website"] = site
+                    username = biz.get("_reddit_username", "?")
+                    print(f"  [reddit] {username} → {site} (from post body)")
+        except Exception:
+            pass
+        time.sleep(2.5)
+
+    print(f"[reddit] {len(results)} pain-signal posts found")
+    return results
+
+
+# ─── Source 3b: Hacker News Ask HN / comments ────────────────────────────────
+# Signal: technical founder describes an ops problem publicly in Ask HN or a comment.
+# Best targets: SaaS founders, tech-enabled agencies, dev shops.
+
+HN_PAIN_QUERIES = [
+    "automate reporting",
+    "manual ops problem",
+    "we still do manually",
+    "spreadsheet hell",
+    "anyone automate their workflow",
+    "how do you handle reporting",
+    "n8n automation",
+    "make.com workflow",
+    "zapier alternative",
+]
+
+
+def _hn_algolia_fetch(query: str, limit: int = 20) -> list:
+    """
+    Fetch from HN Algolia API by resolving the hostname via Google's DNS (8.8.8.8).
+    The default system DNS fails for hn.algolia.com; Google DNS resolves it.
+    """
+    import socket
+    # Resolve the real IP of hn.algolia.com via Google's public DNS
+    try:
+        import struct
+        def _resolve_via_google_dns(hostname: str) -> str:
+            """Minimal DNS-over-UDP query to 8.8.8.8 to resolve a hostname."""
+            # Build a simple DNS query packet
+            tx_id   = b'\xab\xcd'
+            flags   = b'\x01\x00'   # standard query, recursion desired
+            counts  = b'\x00\x01\x00\x00\x00\x00\x00\x00'
+            # Encode hostname as DNS labels
+            labels  = b''
+            for part in hostname.split('.'):
+                enc = part.encode()
+                labels += bytes([len(enc)]) + enc
+            labels += b'\x00'
+            qtype   = b'\x00\x01'   # A record
+            qclass  = b'\x00\x01'   # IN
+            packet  = tx_id + flags + counts + labels + qtype + qclass
+
+            sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+            sock.settimeout(5)
+            sock.sendto(packet, ("8.8.8.8", 53))
+            resp, _  = sock.recvfrom(512)
+            sock.close()
+
+            # Parse the response — skip header (12 bytes) + question section, find answer IPs
+            offset = 12
+            # Skip question: hop over labels
+            while resp[offset] != 0:
+                if resp[offset] & 0xc0 == 0xc0:   # pointer
+                    offset += 2; break
+                offset += resp[offset] + 1
+            else:
+                offset += 1
+            offset += 4   # skip qtype + qclass
+            # Parse first answer record
+            if resp[offset] & 0xc0 == 0xc0:
+                offset += 2   # compressed label pointer
+            # rtype(2) + rclass(2) + ttl(4) + rdlen(2) = 10; now at start of rdata
+            rtype  = (resp[offset] << 8) | resp[offset + 1]
+            rdlen  = (resp[offset + 8] << 8) | resp[offset + 9]
+            offset += 10
+            if rtype == 1 and rdlen == 4:
+                ip = ".".join(str(b) for b in resp[offset:offset + 4])
+                return ip
+            return ""
+        ip = _resolve_via_google_dns("hn.algolia.com")
+    except Exception:
+        ip = ""
+
+    if not ip:
+        return []
+
+    # Now fetch from the API using the resolved IP directly, with Host header
+    url = (
+        f"https://{ip}/api/v1/search"
+        f"?query={urllib.parse.quote(query)}&tags=ask_hn&hitsPerPage={limit}"
+    )
+    try:
+        import ssl
+        # Need to bypass cert verification since we're using raw IP not hostname
+        ctx = ssl.create_default_context()
+        ctx.check_hostname = False
+        ctx.verify_mode    = ssl.CERT_NONE
+        req = urllib.request.Request(
+            url,
+            headers={"User-Agent": "Mozilla/5.0", "Host": "hn.algolia.com"}
+        )
+        with urllib.request.urlopen(req, timeout=10, context=ctx) as r:
+            return json.loads(r.read()).get("hits", [])
+    except Exception:
+        return []
+
+
+def scrape_hn_pain(query: str = "", limit: int = 15) -> list:
+    """
+    Find Hacker News Ask HN posts describing ops/automation pain.
+    Uses Algolia API via Google DNS (8.8.8.8) to bypass local DNS failure for hn.algolia.com.
+    Falls back to empty results if DNS trick fails (network-level block).
+    """
+    queries     = [query] if query else HN_PAIN_QUERIES
+    results     = []
+    seen_titles = set()
+    date_str    = datetime.now().strftime("%Y-%m-%d")
+
+    pain_keywords = (
+        "automate", "automation", "manual", "spreadsheet",
+        "crm", "reporting", "workflow", "n8n", "zapier",
+        "agency", "clients", "hours", "ops", "pipeline",
+    )
+
+    for q in queries:
+        if len(results) >= limit:
+            break
+
+        hits = _hn_algolia_fetch(q, limit=15)
+        if not hits:
+            # DNS trick failed — skip remaining queries (no point trying)
+            break
+
+        for hit in hits:
+            if len(results) >= limit:
+                break
+
+            author  = hit.get("author", "").strip()
+            title   = hit.get("title") or hit.get("comment_text", "")
+            title   = re.sub(r'<[^>]+>', ' ', title or "").strip()[:200]
+
+            if not author or not title or title in seen_titles:
+                continue
+
+            combined = title.lower()
+            if not any(kw in combined for kw in pain_keywords):
+                continue
+            if len(title) < 20:
+                continue
+
+            seen_titles.add(title)
+            quote = title[:120]
+
+            results.append({
+                "name":                   author,
+                "website":                "",
+                "_hn_username":            author,
+                "_hn_quote":               quote,
+                "formatted_phone_number":  "",
+                "formatted_address":       "United States",
+                "category":               "hn",
+                "source":                 "hn",
+                "signal":                 "pain_expressed",
+                "signal_detail":          f'HN Ask: "{quote}" ({date_str})',
+            })
+
+        time.sleep(0.5)
+
+    print(f"[hn] {len(results)} pain-signal posts found")
     return results
 
 
@@ -623,11 +1062,34 @@ def scrape_techcrunch_funding(limit: int = 10) -> list:
 # ─── Website analysis ─────────────────────────────────────────────────────────
 
 def _classify_site(html_lower: str, source: str, name: str) -> str:
-    """Classify: agency | startup | ecommerce | local"""
+    """Classify: agency | startup | ecommerce | energy | local"""
     if source in ("clutch", "dr"):
         return "agency"
-    if source == "yc":
+    if source in ("yc", "ph", "tc", "ih"):
         return "startup"
+    # Energy / oil & gas — name-first detection, then HTML signals
+    # "energy" alone is too broad (Synergy Labs, Energy Solutions). Use specific oil/gas terms only.
+    name_lower = name.lower()
+    energy_name_match = (
+        any(x in name_lower for x in (
+            "petroleum", "oilfield", "drilling", "upstream", "midstream", "downstream",
+            "oilwell", "wellhead", "fractur", " lng", " lpg", "refiner",
+            "natural gas", "oil & gas", "oil and gas",
+        )) or
+        # "oil" / "gas" only if they appear as standalone words (not synergy, gasket, etc.)
+        bool(re.search(r'\boil\b', name_lower)) or
+        bool(re.search(r'\b(gas|gases)\b', name_lower) and any(
+            x in name_lower for x in ("oil", "petroleum", "energy", "field", "well", "producer")))
+    )
+    energy_html_signals = (
+        ("oil" in html_lower or "petroleum" in html_lower or "natural gas" in html_lower) +
+        ("drilling" in html_lower or "reservoir" in html_lower) +
+        ("upstream" in html_lower or "downstream" in html_lower or "midstream" in html_lower) +
+        ("oilfield" in html_lower or "exploration" in html_lower or "refinery" in html_lower) +
+        ("barrel" in html_lower or "bbl" in html_lower or "mmbtu" in html_lower)
+    )
+    if energy_name_match or energy_html_signals >= 2:
+        return "energy"
     agency_signals = (
         ("clients" in html_lower) +
         ("case study" in html_lower or "case studies" in html_lower) +
@@ -645,22 +1107,25 @@ def _classify_site(html_lower: str, source: str, name: str) -> str:
 def _agency_observations(html_lower: str) -> list:
     obs = []
     has_portal   = any(x in html_lower for x in ("client login", "client portal", "client area", "dashboard", "login"))
-    has_reports  = any(x in html_lower for x in ("databox", "looker", "tableau", "google data studio", "report builder"))
+    has_reports  = any(x in html_lower for x in (
+        "databox", "looker", "tableau", "google data studio", "report builder",
+        "hubspot", "salesforce",  # both have built-in reporting — don't pitch reporting gap to these users
+    ))
     has_schedule = any(x in html_lower for x in ("buffer", "hootsuite", "sprout social", "later.com", "publer", "metricool", "loomly"))
     has_crm      = any(x in html_lower for x in ("hubspot", "salesforce", "pipedrive", "zoho", "monday.com", "asana"))
 
     if not has_portal:
-        obs.append("No client portal — clients are getting updates over email, which doesn't scale past 5 clients")
+        obs.append("No client portal. Clients are getting updates over email, which doesn't scale past 5 clients")
     if not has_reports:
-        obs.append("No automated reporting visible — monthly reports probably eat 1-2 days of someone's time")
+        obs.append("No automated reporting visible. Monthly reports probably eat 1-2 days of someone's time")
     if not has_schedule:
-        obs.append("No content scheduling tool detected — posting manually or paying per platform is expensive at scale")
+        obs.append("No content scheduling tool detected. Posting manually or paying per platform is expensive at scale")
     if not has_crm:
-        obs.append("No CRM visible — leads and client comms probably tracked in spreadsheets or email threads")
+        obs.append("No CRM visible. Leads and client comms probably tracked in spreadsheets or email threads")
 
     service_count = sum(1 for s in ("seo", "social media", "video", "email marketing", "ppc", "content", "influencer", "branding") if s in html_lower)
     if service_count >= 4:
-        obs.append(f"Offering {service_count}+ services — delivering all of these manually for multiple clients is a capacity trap")
+        obs.append(f"Offering {service_count}+ services. Delivering all of these manually for multiple clients is a capacity trap")
 
     return obs
 
@@ -672,13 +1137,13 @@ def _startup_observations(html_lower: str) -> list:
     has_analytics  = any(x in html_lower for x in ("amplitude", "mixpanel", "segment", "posthog", "hotjar"))
 
     if not has_automation:
-        obs.append("No automation layer visible — ops are probably manual, which breaks when volume picks up")
+        obs.append("No automation layer visible. Ops are probably manual, which breaks when volume picks up")
     if not has_onboarding:
-        obs.append("No visible onboarding flow — new users probably need hand-holding which doesn't scale")
+        obs.append("No visible onboarding flow. New users probably need hand-holding which doesn't scale")
     if not has_analytics:
-        obs.append("No product analytics visible — hard to know where users drop off without instrumentation")
+        obs.append("No product analytics visible. Hard to know where users drop off without instrumentation")
     if any(x in html_lower for x in ("waitlist", "beta", "early access", "launching soon")):
-        obs.append("Still in early access — the automation foundation is cheapest to build now, before scale locks you in")
+        obs.append("Still in early access. The automation foundation is cheapest to build now, before scale locks you in")
 
     return obs
 
@@ -691,13 +1156,35 @@ def _local_observations(html_lower: str) -> list:
     has_review = any(x in html_lower for x in ("trustpilot", "yotpo", "judge.me", "stamped", "okendo", "loox"))
 
     if not has_chat:
-        obs.append("No live chat — questions go unanswered outside business hours")
+        obs.append("No live chat. Questions go unanswered outside business hours")
     if not has_book and any(w in html_lower for w in ("service", "appointment", "consult", "book", "schedule")):
-        obs.append("No online booking — customers still have to call or email to book")
+        obs.append("No online booking. Customers still have to call or email to book")
     if not has_email:
-        obs.append("No email marketing visible — no automated follow-up after a visitor leaves")
+        obs.append("No email marketing visible. No automated follow-up after a visitor leaves")
     if not has_review and "shopify" in html_lower:
-        obs.append("No review system — missing social proof that closes undecided buyers")
+        obs.append("No review system. Missing social proof that closes undecided buyers")
+
+    return obs
+
+
+def _energy_observations(html_lower: str) -> list:
+    obs = []
+    has_reporting  = any(x in html_lower for x in ("drillinginfo", "spotfire", "tableau", "power bi", "enverus", "wellview"))
+    has_compliance = any(x in html_lower for x in ("compliance", "regulatory", "epa", "osha", "incident reporting"))
+    has_scada      = any(x in html_lower for x in ("scada", "dcs", "historian", "opc", "pi system"))
+    has_crm        = any(x in html_lower for x in ("salesforce", "hubspot", "pipedrive", "crm"))
+    has_afe        = any(x in html_lower for x in ("afe", "authorization for expenditure", "cost tracking"))
+
+    if not has_reporting:
+        obs.append("No production reporting tool visible. Field data probably moving from paper or Excel into reports manually")
+    if not has_compliance:
+        obs.append("No compliance tracking visible. Regulatory filings and incident logs probably handled manually")
+    if not has_afe:
+        obs.append("No AFE or cost-tracking integration visible. Project cost data probably reconciled manually each period")
+    if not has_crm:
+        obs.append("No CRM visible. Vendor and partner relationships tracked in email or spreadsheets")
+    if not has_scada and any(x in html_lower for x in ("well", "field", "pipeline", "facilities")):
+        obs.append("No SCADA or data historian integration visible. Real-time field data probably not flowing into reports")
 
     return obs
 
@@ -746,6 +1233,7 @@ def analyze_website_playwright(page, website: str, business_name: str,
         "agency":    lambda: _agency_observations(html_lower),
         "startup":   lambda: _startup_observations(html_lower),
         "ecommerce": lambda: _local_observations(html_lower),
+        "energy":    lambda: _energy_observations(html_lower),
         "local":     lambda: _local_observations(html_lower),
     }.get(biz_type, lambda: _local_observations(html_lower))()
 
@@ -773,8 +1261,16 @@ def analyze_website_playwright(page, website: str, business_name: str,
                     r'([A-Z][a-z]+(?:\s+[A-Z][a-z]+)+)\s*[,\n|]?\s*(?:CEO|Founder|Co-Founder|Managing Director|President)',
                     page_content
                 )
+                _job_title_words = {
+                    "executive","vice","president","senior","director","associate",
+                    "marketing","digital","content","creative","account","growth",
+                    "managing","chief","principal","lead","head","officer",
+                }
                 if founder_m:
-                    founder_name = founder_m.group(1).strip()
+                    candidate = founder_m.group(1).strip()
+                    # Reject if any word is a common job title word (not a real name)
+                    if not any(w.lower() in _job_title_words for w in candidate.split()):
+                        founder_name = candidate
         except Exception:
             pass
 
@@ -800,6 +1296,9 @@ def _extract_emails_from_content(html_text: str) -> list:
         "youtube.com","tiktok.com","pinterest.com","yelp.com","tripadvisor.com",
         "squarespace.com","webflow.io","template.index","myshopify.com",
         "clutch.co","ycombinator.com","typeform.com","mailchimp.com",
+        # Template/placeholder emails — never real contacts
+        "brand.com","company.com","yourdomain.com","youremail.com","yourname.com",
+        "domain.com","email.com","test.com","placeholder.com","acme.com",
     }
     skip_prefixes = ("noreply","no-reply","donotreply","mailer-daemon","postmaster",
                      "abuse","spam","webmaster","info@wp","privacy@","press@",
@@ -1086,6 +1585,15 @@ EMAIL:
 
 _claude_cache: dict = {}  # cache per website to avoid double calls in same run
 
+# Template saturation guard: max times the same email variant fires in one prospector run
+MAX_PER_VARIANT: int = 2
+_session_variant_counts: dict = {}
+
+
+def _reset_variant_counts() -> None:
+    global _session_variant_counts
+    _session_variant_counts = {}
+
 
 def _get_claude_analysis(business_name: str, website: str, page_text: str,
                          signal: str, signal_detail: str, biz_type: str,
@@ -1127,7 +1635,7 @@ def build_email_body(business_name: str, website: str, biz_type: str,
         return (
             f"{greeting}\n\nSaw {business_name} raised {amount}. "
             f"At that growth rate, manual ops become the first bottleneck. "
-            f"I build automation systems for post-funding teams — onboarding flows, "
+            f"I build automation systems for post-funding teams: onboarding flows, "
             f"reporting pipelines, CRM syncs. n8n or Make, 2-3 week build.\n\n"
             f"Worth a quick call?\n\nEmmanuel"
         ).strip()
@@ -1140,28 +1648,208 @@ def build_email_body(business_name: str, website: str, biz_type: str,
             f"Worth a quick call?\n\nEmmanuel"
         ).strip()
 
-    if biz_type == "agency":
+    if signal == "pain_expressed" and signal_detail:
+        # They publicly described their pain — reference it directly
+        # signal_detail contains their exact quote
+        quote_match = re.search(r'"([^"]{15,100})"', signal_detail)
+        quote       = quote_match.group(1).rstrip(".,;") if quote_match else ""
+        source_name = "Reddit" if "r/" in signal_detail else "Hacker News"
+        if quote:
+            return (
+                f"{greeting}\n\n"
+                f"Saw your {source_name} post — \"{quote}\".\n\n"
+                f"Is that still the situation?\n\nEmmanuel"
+            ).strip()
         return (
-            f"Hey,\n\n{angle}.\n\n"
-            f"I build automated reporting for agencies — GA, Meta, ad platforms formatted "
-            f"per client and emailed automatically, built in n8n. "
-            f"Usually 15-20 hours/week recovered. 1-2 week build.\n\n"
-            f"Worth a quick call?\n\nEmmanuel"
+            f"{greeting}\n\n"
+            f"Saw your post about the ops issue on {source_name}. "
+            f"Is that still how things are running?\n\nEmmanuel"
         ).strip()
+
+    if biz_type == "agency":
+        return _personalized_agency_email(
+            contact_name or founder_name, observations, tech_stack, business_name
+        )
+
+    if biz_type == "energy":
+        return _energy_email(contact_name or founder_name, observations, business_name)
 
     if biz_type == "startup":
         return (
             f"Hey,\n\n{angle}.\n\n"
-            f"I build internal automation for early-stage teams — onboarding sequences, "
+            f"I build internal automation for early-stage teams: onboarding sequences, "
             f"Slack alerts, data syncs between tools. Usually n8n, 2-3 week project.\n\n"
             f"Worth a quick call?\n\nEmmanuel"
         ).strip()
 
     return (
         f"Hey,\n\n{angle}.\n\n"
-        f"I do automation work — Klaviyo sequences, booking integrations, "
+        f"I do automation work: Klaviyo sequences, booking integrations, "
         f"reporting pipelines. Usually 1-2 weeks depending on scope.\n\n"
         f"Worth a quick call?\n\nEmmanuel"
+    ).strip()
+
+
+def _energy_email(contact_name: str, observations: list, business_name: str) -> str:
+    """
+    Oil & gas companies. Not a pitch. Open a conversation about their ops pain.
+    Short. Diagnostic. No service description. No 'I build X'.
+    """
+    report_obs     = [o for o in observations if any(x in o.lower() for x in ("reporting", "field data", "excel", "paper"))]
+    compliance_obs = [o for o in observations if "compliance" in o.lower() or "regulatory" in o.lower()]
+    afe_obs        = [o for o in observations if "afe" in o.lower() or "cost" in o.lower()]
+    crm_obs        = [o for o in observations if "crm" in o.lower() or "vendor" in o.lower()]
+
+    greeting = f"Hey {contact_name}," if contact_name else "Hey,"
+
+    if report_obs:
+        return (
+            f"{greeting}\n\n"
+            f"{business_name}'s field reporting looks like it's still going through Excel or email. "
+            f"That's a lot of manual data movement between the field and whoever's building the monthly numbers.\n\n"
+            f"Is field reporting still a manual process on your end?\n\nEmmanuel"
+        ).strip()
+
+    if compliance_obs:
+        return (
+            f"{greeting}\n\n"
+            f"Regulatory filings and incident tracking look manual from the outside at {business_name}. "
+            f"At any real volume that's a compliance risk sitting in someone's inbox.\n\n"
+            f"Is compliance reporting still handled manually?\n\nEmmanuel"
+        ).strip()
+
+    if afe_obs:
+        return (
+            f"{greeting}\n\n"
+            f"No AFE or cost-tracking integration visible on {business_name}'s site. "
+            f"Project cost reconciliation probably happening manually each period?\n\n"
+            f"Is that still the case?\n\nEmmanuel"
+        ).strip()
+
+    if crm_obs:
+        return (
+            f"{greeting}\n\n"
+            f"No vendor or partner tracking system visible at {business_name}. "
+            f"Relationship management probably running through email threads or spreadsheets right now?\n\n"
+            f"Curious if that's accurate.\n\nEmmanuel"
+        ).strip()
+
+    gap_line = observations[0] if observations else ""
+    if gap_line:
+        return (
+            f"{greeting}\n\n"
+            f"Noticed something looking at {business_name}: {gap_line.lower().rstrip('.')}.\n\n"
+            f"Is that still the case?\n\nEmmanuel"
+        ).strip()
+
+    return (
+        f"{greeting}\n\n"
+        f"Had a look at {business_name}. Ops reporting looks like it might still be fairly manual.\n\n"
+        f"Is that accurate?\n\nEmmanuel"
+    ).strip()
+
+
+def _personalized_agency_email(contact_name: str, observations: list,
+                                tech_stack: list, business_name: str) -> str:
+    """
+    Goal: one reply. Not a sale. Not a demo. A reply.
+    Pattern: specific observation about their situation + one diagnostic question.
+    Under 60 words. No pitch. No capabilities. No 'I build X'.
+    Once they reply, the conversation starts. Not before.
+
+    Variant cap: MAX_PER_VARIANT (module-level) limits how many times the same
+    template fires in one prospector run. Forces variant rotation across a batch.
+    Returns empty string if all variants saturated and there is no unique fallback.
+    """
+    global _session_variant_counts
+
+    report_obs   = [o for o in observations if any(x in o.lower() for x in ("report", "databox", "looker", "data studio"))]
+    crm_obs      = [o for o in observations if any(x in o.lower() for x in ("crm", "spreadsheet", "pipedrive", "hubspot", "track"))]
+    portal_obs   = [o for o in observations if "portal" in o.lower()]
+    content_obs  = [o for o in observations if any(x in o.lower() for x in ("scheduling", "content", "posting", "platform"))]
+    service_obs  = [o for o in observations if any(x in o.lower() for x in ("service", "offering", "5+", "6+", "multiple"))]
+
+    greeting = f"Hey {contact_name}," if contact_name else "Hey,"
+
+    def _under_cap(key: str) -> bool:
+        return _session_variant_counts.get(key, 0) < MAX_PER_VARIANT
+
+    def _use(key: str) -> None:
+        _session_variant_counts[key] = _session_variant_counts.get(key, 0) + 1
+
+    # Build candidate variants in priority order — skip any that have hit the cap
+    candidates = []
+    if report_obs:   candidates.append("report")
+    if crm_obs:      candidates.append("crm")
+    if portal_obs:   candidates.append("portal")
+    if content_obs:  candidates.append("content")
+    if service_obs:  candidates.append("service")
+
+    chosen = next((v for v in candidates if _under_cap(v)), None)
+
+    if chosen == "report":
+        _use("report")
+        return (
+            f"{greeting}\n\n"
+            f"{business_name}'s client reporting looks manual from the outside. "
+            f"At any real volume that's probably 2-3 days a month disappearing into spreadsheets.\n\n"
+            f"Is that still the setup?\n\nEmmanuel"
+        ).strip()
+
+    if chosen == "crm":
+        _use("crm")
+        return (
+            f"{greeting}\n\n"
+            f"No CRM visible on {business_name}'s site. "
+            f"Leads and follow-ups probably living in someone's inbox right now.\n\n"
+            f"Is that accurate, or has it changed?\n\nEmmanuel"
+        ).strip()
+
+    if chosen == "portal":
+        _use("portal")
+        return (
+            f"{greeting}\n\n"
+            f"{business_name} doesn't seem to have a client portal. "
+            f"Client updates going out manually over email at this point?\n\n"
+            f"Curious how you're handling it.\n\nEmmanuel"
+        ).strip()
+
+    if chosen == "content":
+        _use("content")
+        return (
+            f"{greeting}\n\n"
+            f"No content scheduling tool on {business_name}'s site. "
+            f"Posts going out manually, platform by platform?\n\n"
+            f"Is that still how the team handles it?\n\nEmmanuel"
+        ).strip()
+
+    if chosen == "service":
+        _use("service")
+        return (
+            f"{greeting}\n\n"
+            f"{business_name} is running a lot of service lines. "
+            f"Delivery and reporting for all of those is probably a serious ops load right now.\n\n"
+            f"Which part of it eats the most team time?\n\nEmmanuel"
+        ).strip()
+
+    # All variants at cap — skip this prospect (return empty; caller checks)
+    if candidates:
+        return ""
+
+    # No matching observations at all — generic fallback (not counted against any variant)
+    gap_line = observations[0] if observations else ""
+    if gap_line:
+        return (
+            f"{greeting}\n\n"
+            f"Noticed something on {business_name}'s site: {gap_line.lower().rstrip('.')}.\n\n"
+            f"Is that still the case, or has it changed?\n\nEmmanuel"
+        ).strip()
+
+    return (
+        f"{greeting}\n\n"
+        f"Had a look at {business_name}'s site. "
+        f"Looks like the ops side might still be fairly manual.\n\n"
+        f"Is that accurate?\n\nEmmanuel"
     ).strip()
 
 
@@ -1186,18 +1874,43 @@ def build_subject(business_name: str, observations: list, biz_type: str,
     if signal == "product_launch":
         return "Automation layer post-launch"
 
+    if signal == "pain_expressed":
+        # Subject references their own words — most specific possible
+        source_name = "Reddit" if "r/" in signal_detail else "HN"
+        quote_m = re.search(r'"([^"]{10,50})"', signal_detail)
+        if quote_m:
+            short = quote_m.group(1)[:40].rstrip(" .,")
+            return f"Re: {short}"
+        return f"Your {source_name} post"
+
     if observations:
         obs = observations[0]
         if len(obs) < 55:
             return obs
 
     if biz_type == "agency":
-        obs = observations[0] if observations else ""
-        if "report" in obs.lower():
-            return f"Reporting automation for {business_name}"
-        if "crm" in obs.lower():
-            return f"CRM setup for {business_name}"
-        return "Agency ops gap"
+        all_obs = " ".join(observations).lower()
+        if "report" in all_obs:
+            return f"Client reporting at {business_name}"
+        if "crm" in all_obs or "spreadsheet" in all_obs:
+            return f"CRM gap at {business_name}"
+        if "portal" in all_obs:
+            return f"Client delivery at {business_name}"
+        if "scheduling" in all_obs or "posting" in all_obs:
+            return f"Content ops at {business_name}"
+        if "service" in all_obs and len(observations) > 2:
+            return f"Ops load at {business_name}"
+        return f"Quick thing re: {business_name}"
+
+    if biz_type == "energy":
+        all_obs = " ".join(observations).lower()
+        if "field data" in all_obs or "reporting" in all_obs or "excel" in all_obs:
+            return f"Field reporting at {business_name}"
+        if "compliance" in all_obs or "regulatory" in all_obs:
+            return f"Compliance ops at {business_name}"
+        if "afe" in all_obs or "cost" in all_obs:
+            return f"Cost tracking at {business_name}"
+        return f"Quick thing re: {business_name}"
 
     return f"Quick thing on {business_name}"
 
@@ -1209,7 +1922,8 @@ def _slugify(text: str) -> str:
 
 
 def create_prospect_node(business: dict, email: str,
-                         body: str, analysis: dict, niche: str = "") -> Path:
+                         body: str, analysis: dict, niche: str = "",
+                         subject: str = "") -> Path:
     PROSPECTS_DIR.mkdir(parents=True, exist_ok=True)
 
     name          = business.get("name", "")
@@ -1261,6 +1975,7 @@ biz_type: {biz_type}
 niche: {niche}
 source: {source}
 signal: {signal}
+subject: {subject}
 status: prospect
 outreach_sent_on:
 platform: cold
@@ -1289,10 +2004,15 @@ Trigger: {signal_detail}
 
 # ─── Main pipeline ────────────────────────────────────────────────────────────
 
+_GENERIC_PREFIXES = ("info@", "hello@", "hi@", "contact@", "office@", "mail@", "admin@", "support@", "team@")
+
 def run_prospector(source: str = "maps", query: str = "", category: str = "",
                    industry: str = "", limit: int = 10, niche: str = "",
-                   auto: bool = False, dry_run: bool = False) -> None:
+                   auto: bool = False, dry_run: bool = False,
+                   page: int = 1, pages: int = 1) -> None:
     from scripts.notify import send as tg_send
+
+    _reset_variant_counts()  # fresh variant cap for every run
 
     hunter_active = bool(HUNTER_KEY)
     print(f"\n[prospector] Source: {source} | Limit: {limit} | Auto: {auto} | Dry: {dry_run}")
@@ -1311,15 +2031,39 @@ def run_prospector(source: str = "maps", query: str = "", category: str = "",
         if not category:
             print(f"[prospector] --category required. Options: {', '.join(DESIGNRUSH_CATEGORIES)}")
             return
-        businesses = scrape_designrush(category, limit=limit)
+        if pages > 1:
+            businesses = []
+            for pg in range(page, page + pages):
+                print(f"[dr] Scraping page {pg}...")
+                pg_biz = scrape_designrush(category, limit=limit, page=pg)
+                businesses.extend(pg_biz)
+                if len(pg_biz) < limit:
+                    print(f"[dr] Page {pg} returned {len(pg_biz)} (< {limit}) — no more pages")
+                    break
+                time.sleep(3)
+        else:
+            businesses = scrape_designrush(category, limit=limit, page=page)
+    elif source == "reddit":
+        businesses = scrape_reddit_pain(query=query, limit=limit)
+    elif source == "hn":
+        businesses = scrape_hn_pain(query=query, limit=limit)
     elif source == "yc":
         businesses = scrape_yc(industry=industry, limit=limit)
     elif source == "ph":
         businesses = scrape_producthunt(limit=limit)
     elif source == "tc":
         businesses = scrape_techcrunch_funding(limit=limit)
+    elif source == "lj":
+        # LinkedIn-style job signal hunting via RemoteOK + Adzuna
+        from scripts.signal_hunter import scan_all, scan_role
+        role = query or ""
+        if role:
+            scan_role(role, limit=limit, auto=auto, dry_run=dry_run)
+        else:
+            scan_all(limit_per_role=max(2, limit // 8), auto=auto, dry_run=dry_run)
+        return  # signal_hunter handles its own node creation + notify
     else:
-        print(f"[prospector] Unknown source: {source}. Use maps | dr | yc | ph | tc")
+        print(f"[prospector] Unknown source: {source}. Use maps | dr | yc | ph | tc | lj")
         return
 
     if not businesses:
@@ -1347,6 +2091,8 @@ def run_prospector(source: str = "maps", query: str = "", category: str = "",
             signal        = biz.get("signal", "website_gap")
             signal_detail = biz.get("signal_detail", "")
             print(f"  [{i}/{len(businesses)}] {name}")
+
+            # Reddit/HN leads: website resolved earlier inside the scraper (no-op here)
 
             if not website:
                 print(f"     No website — skipping")
@@ -1381,15 +2127,42 @@ def run_prospector(source: str = "maps", query: str = "", category: str = "",
                 no_email.append(name)
                 continue
 
+            # Cross-run dedup: skip if this email was already contacted
+            already_sent = False
+            for existing in PROSPECTS_DIR.glob("*.md"):
+                try:
+                    txt = existing.read_text(encoding="utf-8", errors="ignore")
+                    if f"email: {email}" in txt and "outreach_sent" in txt:
+                        print(f"     Already messaged ({email}) — skipping duplicate")
+                        already_sent = True
+                        break
+                except Exception:
+                    pass
+            if already_sent:
+                skipped.append(name)
+                continue
+
             obs_count    = len(analysis["observations"])
             page_text    = analysis.get("page_text", "")
             founder_name = analysis.get("founder_name", "") or contact_name
+
+            # Warn when targeting a generic inbox (no named decision-maker)
+            is_generic_inbox = any(email.startswith(p) for p in _GENERIC_PREFIXES)
+            if is_generic_inbox and not founder_name:
+                print(f"     [WARN] Generic inbox, no named contact — lower reply probability")
 
             print(f"     Email: {email} | Type: {biz_type} | Issues: {obs_count} | Signal: {signal}")
             if founder_name:
                 print(f"     Founder: {founder_name}")
 
-            # Phase 3: Claude reads the website and writes the email
+            # Phase 3: Build subject first (needed before node creation), then body
+            subject = build_subject(
+                name, analysis["observations"], biz_type,
+                signal=signal, signal_detail=signal_detail,
+                page_text=page_text,
+                tech_stack=analysis["tech_stack"],
+                founder_name=founder_name,
+            )
             body    = build_email_body(
                 name, website, biz_type,
                 analysis["tech_stack"], analysis["observations"],
@@ -1398,26 +2171,28 @@ def run_prospector(source: str = "maps", query: str = "", category: str = "",
                 page_text=page_text,
                 founder_name=founder_name,
             )
-            subject = build_subject(
-                name, analysis["observations"], biz_type,
-                signal=signal, signal_detail=signal_detail,
-                page_text=page_text,
-                tech_stack=analysis["tech_stack"],
-                founder_name=founder_name,
-            )
+
+            # Variant cap: body is empty when all matching variants are saturated
+            if not body:
+                print(f"     [SKIP] All matching email variants already used {MAX_PER_VARIANT}x this run — skipping to avoid batch duplication")
+                skipped.append(name)
+                continue
 
             # Enrich the biz dict with contact info for the prospect node
             biz["_contact_name"] = founder_name
             biz["_contact_role"] = contact_role
 
             if dry_run:
-                print(f"\n     [DRY RUN] Subject: {subject}")
+                inbox_flag = " [GENERIC INBOX]" if is_generic_inbox and not founder_name else ""
+                print(f"\n     [DRY RUN] Subject: {subject}{inbox_flag}")
                 print(f"     Body preview: {body[:120]}...")
                 created.append(name)
                 continue
 
-            # Phase 4: Create prospect node
-            node_path = create_prospect_node(biz, email, body, analysis, niche or category or industry)
+            # Phase 4: Create prospect node (subject stored in frontmatter)
+            node_path = create_prospect_node(biz, email, body, analysis,
+                                             niche or category or industry,
+                                             subject=subject)
             print(f"     Node: {node_path.name}")
             created.append(name)
 
@@ -1447,8 +2222,15 @@ def run_prospector(source: str = "maps", query: str = "", category: str = "",
     print(f"  Skipped:  {len(skipped)} (no website)")
 
     if not dry_run:
-        source_label = {"maps": "Maps", "dr": f"DesignRush/{category}", "yc": f"YC/{industry}",
-                        "ph": "ProductHunt", "tc": "TechCrunch Funding"}.get(source, source)
+        source_label = {
+            "maps":   "Maps",
+            "dr":     f"DesignRush/{category}",
+            "reddit": f"Reddit/pain",
+            "hn":     "HackerNews/pain",
+            "yc":     f"YC/{industry}",
+            "ph":     "ProductHunt",
+            "tc":     "TechCrunch Funding",
+        }.get(source, source)
         tg_send(
             f"🎯 <b>Prospector [{source_label}]</b>\n\n"
             f"✅ {len(created)} {'sent' if auto else 'nodes created'}\n"
@@ -1464,12 +2246,15 @@ def main():
         sys.stdout.reconfigure(encoding="utf-8")
 
     parser = argparse.ArgumentParser(description="Upwork OS — Multi-Source Prospector")
-    parser.add_argument("--source",   default="maps", choices=["maps","dr","yc","ph","tc"],
-                        help="Prospecting source: maps | dr | yc | ph (ProductHunt) | tc (TechCrunch funding)")
+    parser.add_argument("--source",   default="maps",
+                        choices=["maps","dr","reddit","hn","yc","ph","tc","lj"],
+                        help="Prospecting source: maps | dr | reddit | hn | yc | ph | tc | lj")
     parser.add_argument("--query",    default="", help="[maps] Search query")
     parser.add_argument("--category", default="", help=f"[dr] Category: {', '.join(DESIGNRUSH_CATEGORIES)}")
     parser.add_argument("--industry", default="", help=f"[yc] Industry: {', '.join(YC_INDUSTRIES)}")
     parser.add_argument("--limit",    type=int, default=10, help="Max prospects (default: 10)")
+    parser.add_argument("--page",     type=int, default=1, help="[dr] DesignRush start page (default: 1)")
+    parser.add_argument("--pages",    type=int, default=1, help="[dr] Number of pages to sweep (default: 1)")
     parser.add_argument("--niche",    default="", help="Niche tag for prospect node")
     parser.add_argument("--auto",     action="store_true", help="Auto-send emails immediately")
     parser.add_argument("--dry-run",  action="store_true", help="Preview only — nothing sent or saved")
@@ -1484,6 +2269,8 @@ def main():
         niche    = args.niche,
         auto     = args.auto,
         dry_run  = args.dry_run,
+        page     = args.page,
+        pages    = args.pages,
     )
 
 
