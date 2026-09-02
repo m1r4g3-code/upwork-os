@@ -233,8 +233,12 @@ DESIGNRUSH_CATEGORIES = {
     "ecommerce":      "ecommerce-development",
     "seo":            "search-engine-optimization",
     "branding":       "branding-agencies",
-    "automation":     "web-development",
+    "automation":     "it-services",          # closest to automation/ops on DesignRush
     "app-dev":        "mobile-app-development",
+    "web-dev":        "web-development",
+    "pr":             "public-relations-firms",
+    "ppc":            "ppc-advertising",
+    "saas":           "saas-companies",
 }
 
 
@@ -1498,7 +1502,8 @@ def _claude_analyze_and_write(
     tech_text    = ", ".join(tech_stack) if tech_stack else "unclear"
     founder_hint = f"Known founder/CEO name: {founder_name}." if founder_name else ""
 
-    prompt = f"""You are reading the website of a company called {business_name}.
+    prompt = f"""You are analyzing the website of {business_name} to write a cold outreach email on behalf of Emmanuel, an AI automation builder.
+
 Website: {website}
 Tech stack detected: {tech_text}
 {founder_hint}
@@ -1510,42 +1515,50 @@ WEBSITE CONTENT (first 4000 chars of visible text):
 
 {signal_context}
 
-Emmanuel builds AI automation systems using n8n, Make, Claude API, and similar tools.
-He builds things like: automated reporting pipelines, user onboarding flows, CRM automation,
-content publishing systems, Slack/email alert systems, data sync between tools.
-His case study: built a content automation pipeline that reached 1.3M views.
+ABOUT EMMANUEL:
+He builds AI automation systems: n8n workflows, Make scenarios, Claude API integrations.
+Specific work he has done: automated reporting pipeline (pulls GA4, Meta, ad platforms, formats per client, emails itself weekly), CRM lead automation (contact enters, categorized, Slack alert, follow-up queued), multi-platform social publishing (copy approved once, posted everywhere on schedule), AI agent for customer support routing, n8n content pipeline that reached 1.3M views.
+He works with agencies, e-commerce brands, SaaS startups, and professional services.
+Typical timeline: 1-3 weeks per project.
 
-Your job: produce three things.
+YOUR TASK — produce four labeled outputs:
 
-1. FOUNDER_NAME: The founder or CEO's first name if you can see it in the website content. If not visible, output blank.
+1. FOUNDER_NAME: First name of the founder or CEO if visible on the site. If not found, output blank.
 
-2. SPECIFIC_PAIN: The single most concrete operational problem visible from this company's website or the trigger event. Not generic ("they need automation") — specific ("they're manually posting to 3 platforms daily with no scheduling tool" or "raised $17M but their onboarding page is a static FAQ with no automation"). One sentence, under 20 words.
+2. SPECIFIC_PAIN: The single most concrete, specific operational problem this company has, visible from their website or the trigger. NOT "they need automation." SPECIFIC: "they're posting to 5 platforms manually with no scheduler" or "raised $8M but onboarding is a static PDF" or "running dental marketing for 40 practices with no automated reporting." Under 20 words. If you cannot identify something genuinely specific to THIS company (not generic to any agency), output: SKIP
 
-3. EMAIL: A cold outreach email from Emmanuel. Rules:
-- Under 90 words total (including sign-off)
-- Open with the SPECIFIC_PAIN or the trigger event — not "I" not "Hi I saw your website"
-- First line should make them go "how does he know that?"
-- Name exactly one tool Emmanuel would use (n8n, Klaviyo, Make, Claude API)
-- Give a rough timeline (1-2 weeks, 2-3 weeks)
-- End with a binary yes/no question
-- No em dashes. No "passionate about". No "leverage". No "streamline". No "seamless".
-- Sign off: Emmanuel
+3. SUBJECT: A 4-6 word subject line. Specific to their situation.
+   GOOD examples: "Dental reporting ops — automatable?" / "Post-funding onboarding gap" / "Manual posting across 6 platforms?"
+   BAD examples: "Partnership opportunity" / "Quick question" / "Automation for your business" / "Client reporting at [name]"
+   The subject should make the recipient think "how did they know that?"
 
-4. SUBJECT: A 3-5 word email subject line. Signal-specific. Not generic.
-   Good: "Post-$17M ops automation" / "Onboarding gap at Meridian" / "Content pipeline post-launch"
-   Bad: "Partnership opportunity" / "Quick question" / "Automation for your business"
+4. EMAIL: Cold outreach email. REPLY method structure:
+   - R (Research): Open with ONE specific thing you saw on their site. Not "I noticed" — just state it as a fact. Make them go "how do they know that?"
+   - E (Empathy): One sentence naming the cost or friction of that specific situation.
+   - R (Result): One specific thing Emmanuel built that is directly relevant — proper noun + specific outcome. Not "I build automation" — name the EXACT thing and the result it produced.
+   - CTA: One binary yes/no question. Answerable in 5 seconds.
+   - Sign off: Emmanuel
 
-Output format (use these exact labels, nothing else):
+   Hard rules for the email:
+   - Under 90 words total including sign-off
+   - First word cannot be "I" or "Hi" or "Hey I"
+   - No em dashes
+   - No: "passionate about" / "leverage" / "streamline" / "seamless" / "robust" / "cutting-edge" / "hope to hear" / "I would be delighted"
+   - No corporate-speak ("facilitate", "synergy", "value-add", "utilize")
+   - Must feel like a human typed this after actually reading their site
+   - If SPECIFIC_PAIN is SKIP, output EMAIL: SKIP
+
+Output format — use these exact labels:
 FOUNDER_NAME: [name or blank]
-SPECIFIC_PAIN: [one sentence]
-SUBJECT: [3-5 words]
+SPECIFIC_PAIN: [one sentence or SKIP]
+SUBJECT: [4-6 words]
 EMAIL:
-[the full email body]"""
+[the full email body, or SKIP]"""
 
     try:
         payload = json.dumps({
-            "model":      "claude-haiku-4-5-20251001",
-            "max_tokens": 500,
+            "model":      "claude-sonnet-4-6",
+            "max_tokens": 600,
             "messages":   [{"role": "user", "content": prompt}],
         }).encode("utf-8")
         req = urllib.request.Request(
@@ -1570,7 +1583,13 @@ EMAIL:
         result["founder_name"]  = fn_m.group(1).strip() if fn_m else ""
         result["specific_pain"] = pain_m.group(1).strip() if pain_m else ""
         result["subject"]       = subject_m.group(1).strip() if subject_m else ""
-        result["email_body"]    = email_m.group(1).strip() if email_m else ""
+        raw_email               = email_m.group(1).strip() if email_m else ""
+
+        # If Claude found nothing specific enough, return empty so fallback runs
+        if raw_email.upper().startswith("SKIP") or result["specific_pain"].upper() == "SKIP":
+            return {}
+
+        result["email_body"] = raw_email
 
         # Clean blank founder name
         if result["founder_name"].lower() in ("blank", "none", "unknown", "n/a", ""):
@@ -1668,7 +1687,8 @@ def build_email_body(business_name: str, website: str, biz_type: str,
 
     if biz_type == "agency":
         return _personalized_agency_email(
-            contact_name or founder_name, observations, tech_stack, business_name
+            contact_name or founder_name, observations, tech_stack, business_name,
+            page_text=page_text,
         )
 
     if biz_type == "energy":
@@ -1749,19 +1769,45 @@ def _energy_email(contact_name: str, observations: list, business_name: str) -> 
     ).strip()
 
 
-def _personalized_agency_email(contact_name: str, observations: list,
-                                tech_stack: list, business_name: str) -> str:
+def _detect_agency_niche(business_name: str, page_text: str) -> str:
     """
-    Goal: one reply. Not a sale. Not a demo. A reply.
-    Pattern: specific observation about their situation + one diagnostic question.
-    Under 60 words. No pitch. No capabilities. No 'I build X'.
-    Once they reply, the conversation starts. Not before.
+    Extract the agency's client niche from their page text.
+    Returns a short descriptor used to make email openers specific (e.g. "dental practices",
+    "e-commerce brands", "SaaS companies"). Falls back to empty string if unclear.
+    """
+    text = (page_text + " " + business_name).lower()
+    # Ordered — most specific first
+    pairs = [
+        (["dental", "orthodontic", "dentist"],          "dental practices"),
+        (["medical", "healthcare", "hipaa", "clinic", "patient"], "healthcare practices"),
+        (["law firm", "legal", "attorney", "lawyer"],   "law firms"),
+        (["real estate", "realtor", "property"],        "real estate agents"),
+        (["restaurant", "food", "hospitality", "hotel"], "restaurants"),
+        (["ecommerce", "e-commerce", "shopify", "woocommerce", "dma", "retail online"], "e-commerce brands"),
+        (["saas", "software", "startup", "b2b tech"],  "SaaS companies"),
+        (["contractor", "construction", "plumbing", "hvac", "roofing"], "home service contractors"),
+        (["fitness", "gym", "wellness", "yoga", "personal trainer"], "fitness businesses"),
+        (["mortgage", "insurance", "financial advisor", "wealth"], "financial services firms"),
+        (["non-profit", "nonprofit", "charity", "ngo"], "nonprofits"),
+    ]
+    for keywords, label in pairs:
+        if any(kw in text for kw in keywords):
+            return label
+    return ""
 
-    Variant cap: MAX_PER_VARIANT (module-level) limits how many times the same
-    template fires in one prospector run. Forces variant rotation across a batch.
-    Returns empty string if all variants saturated and there is no unique fallback.
+
+def _personalized_agency_email(contact_name: str, observations: list,
+                                tech_stack: list, business_name: str,
+                                page_text: str = "") -> str:
+    """
+    REPLY method: Research signal + Empathy + relevant Result + Low-friction CTA.
+    Under 80 words. Opens with a specific observation. Ends with a binary yes/no question.
+    Variant cap prevents the same template going to too many agencies per run.
     """
     global _session_variant_counts
+
+    niche = _detect_agency_niche(business_name, page_text)
+    niche_phrase = f"your {niche}" if niche else "your clients"
 
     report_obs   = [o for o in observations if any(x in o.lower() for x in ("report", "databox", "looker", "data studio"))]
     crm_obs      = [o for o in observations if any(x in o.lower() for x in ("crm", "spreadsheet", "pipedrive", "hubspot", "track"))]
@@ -1777,7 +1823,6 @@ def _personalized_agency_email(contact_name: str, observations: list,
     def _use(key: str) -> None:
         _session_variant_counts[key] = _session_variant_counts.get(key, 0) + 1
 
-    # Build candidate variants in priority order — skip any that have hit the cap
     candidates = []
     if report_obs:   candidates.append("report")
     if crm_obs:      candidates.append("crm")
@@ -1789,20 +1834,26 @@ def _personalized_agency_email(contact_name: str, observations: list,
 
     if chosen == "report":
         _use("report")
+        niche_ctx = f"for {niche}" if niche else "per client"
         return (
             f"{greeting}\n\n"
-            f"{business_name}'s client reporting looks manual from the outside. "
-            f"At any real volume that's probably 2-3 days a month disappearing into spreadsheets.\n\n"
-            f"Is that still the setup?\n\nEmmanuel"
+            f"Looks like {business_name} is still pulling client reports manually. "
+            f"At any volume that's probably 2-3 days a month compiling numbers {niche_ctx} "
+            f"before the deck is ready.\n\n"
+            f"I built an automated reporting system for a similar agency: pulls from GA, Meta, "
+            f"and their ad platforms, formats per client, sends itself weekly. Took 2 weeks in n8n.\n\n"
+            f"Is monthly reporting still a manual process on your end?\n\nEmmanuel"
         ).strip()
 
     if chosen == "crm":
         _use("crm")
         return (
             f"{greeting}\n\n"
-            f"No CRM visible on {business_name}'s site. "
-            f"Leads and follow-ups probably living in someone's inbox right now.\n\n"
-            f"Is that accurate, or has it changed?\n\nEmmanuel"
+            f"No CRM visible on {business_name}'s site. My guess is leads and {niche_phrase} "
+            f"follow-ups are tracked in someone's inbox or a shared spreadsheet right now.\n\n"
+            f"Built a lead-to-client pipeline for a marketing agency last year: new contact in one "
+            f"place, auto-categorized, follow-up queued in Slack. About 2 weeks in n8n.\n\n"
+            f"Is that still how you're tracking things?\n\nEmmanuel"
         ).strip()
 
     if chosen == "portal":
@@ -1810,17 +1861,24 @@ def _personalized_agency_email(contact_name: str, observations: list,
         return (
             f"{greeting}\n\n"
             f"{business_name} doesn't seem to have a client portal. "
-            f"Client updates going out manually over email at this point?\n\n"
-            f"Curious how you're handling it.\n\nEmmanuel"
+            f"If {niche_phrase} are getting updates over email threads, that's probably 30+ "
+            f"minutes a day just on status messages.\n\n"
+            f"Built a lightweight portal for a 12-client agency: clients log in, see project status, "
+            f"get auto-notified when milestones hit. Done in 2 weeks.\n\n"
+            f"Client updates still going out manually?\n\nEmmanuel"
         ).strip()
 
     if chosen == "content":
         _use("content")
+        niche_ctx = f"for {niche}" if niche else "for multiple clients"
         return (
             f"{greeting}\n\n"
-            f"No content scheduling tool on {business_name}'s site. "
-            f"Posts going out manually, platform by platform?\n\n"
-            f"Is that still how the team handles it?\n\nEmmanuel"
+            f"No content scheduler visible on {business_name}'s site. "
+            f"Running social across platforms {niche_ctx} manually probably takes 8-10 hours "
+            f"a week that could run automatically.\n\n"
+            f"Built a multi-platform publishing system for a digital agency: copy approved in one "
+            f"place, posted everywhere on schedule, logs clean. 2 weeks in n8n.\n\n"
+            f"Is posting still handled manually by the team?\n\nEmmanuel"
         ).strip()
 
     if chosen == "service":
@@ -1828,27 +1886,34 @@ def _personalized_agency_email(contact_name: str, observations: list,
         return (
             f"{greeting}\n\n"
             f"{business_name} is running a lot of service lines. "
-            f"Delivery and reporting for all of those is probably a serious ops load right now.\n\n"
-            f"Which part of it eats the most team time?\n\nEmmanuel"
+            f"Delivering all of those for {niche_phrase} manually means ops overhead that "
+            f"scales with headcount, not automation.\n\n"
+            f"I build the backend ops layer for agencies: reporting, onboarding, client comms. "
+            f"Usually 2-3 weeks in n8n. Frees the team from the repetitive coordination.\n\n"
+            f"Which part eats the most time right now?\n\nEmmanuel"
         ).strip()
 
-    # All variants at cap — skip this prospect (return empty; caller checks)
+    # All variants at cap
     if candidates:
         return ""
 
-    # No matching observations at all — generic fallback (not counted against any variant)
+    # No matching observations — generic but still REPLY-structured
     gap_line = observations[0] if observations else ""
     if gap_line:
+        short = gap_line.lower().rstrip(".").split(".")[0]
         return (
             f"{greeting}\n\n"
-            f"Noticed something on {business_name}'s site: {gap_line.lower().rstrip('.')}.\n\n"
-            f"Is that still the case, or has it changed?\n\nEmmanuel"
+            f"Noticed something on {business_name}'s site: {short}. "
+            f"For an agency working with {niche_phrase} that's usually the piece that "
+            f"eats the most ops time.\n\n"
+            f"Is that still the case?\n\nEmmanuel"
         ).strip()
 
     return (
         f"{greeting}\n\n"
-        f"Had a look at {business_name}'s site. "
-        f"Looks like the ops side might still be fairly manual.\n\n"
+        f"{business_name} looks like it's running a fairly manual ops stack. "
+        f"At your client volume that's probably showing up in reporting, onboarding, "
+        f"or follow-up somewhere.\n\n"
         f"Is that accurate?\n\nEmmanuel"
     ).strip()
 
@@ -1883,24 +1948,23 @@ def build_subject(business_name: str, observations: list, biz_type: str,
             return f"Re: {short}"
         return f"Your {source_name} post"
 
-    if observations:
-        obs = observations[0]
-        if len(obs) < 55:
-            return obs
-
     if biz_type == "agency":
+        niche = _detect_agency_niche(business_name, page_text)
         all_obs = " ".join(observations).lower()
+        niche_lbl = niche.split()[0] if niche else ""  # preserve original casing (e.g. SaaS, e-commerce)
         if "report" in all_obs:
-            return f"Client reporting at {business_name}"
+            prefix = f"{niche_lbl} reporting gap" if niche_lbl else "Client reporting gap"
+            return f"{prefix}: {business_name}"
         if "crm" in all_obs or "spreadsheet" in all_obs:
-            return f"CRM gap at {business_name}"
+            return f"Lead tracking at {business_name}"
         if "portal" in all_obs:
-            return f"Client delivery at {business_name}"
+            return f"Client delivery: {business_name}"
         if "scheduling" in all_obs or "posting" in all_obs:
-            return f"Content ops at {business_name}"
+            prefix = f"{niche_lbl} posting ops" if niche_lbl else "Content posting ops"
+            return f"{prefix}: {business_name}"
         if "service" in all_obs and len(observations) > 2:
-            return f"Ops load at {business_name}"
-        return f"Quick thing re: {business_name}"
+            return f"Agency ops at {business_name}"
+        return f"Quick thing: {business_name}"
 
     if biz_type == "energy":
         all_obs = " ".join(observations).lower()
@@ -1910,9 +1974,9 @@ def build_subject(business_name: str, observations: list, biz_type: str,
             return f"Compliance ops at {business_name}"
         if "afe" in all_obs or "cost" in all_obs:
             return f"Cost tracking at {business_name}"
-        return f"Quick thing re: {business_name}"
+        return f"Quick thing: {business_name}"
 
-    return f"Quick thing on {business_name}"
+    return f"Quick thing: {business_name}"
 
 
 # ─── Prospect node creation ───────────────────────────────────────────────────
@@ -2033,9 +2097,16 @@ def run_prospector(source: str = "maps", query: str = "", category: str = "",
             return
         if pages > 1:
             businesses = []
+            seen_websites = set()
             for pg in range(page, page + pages):
                 print(f"[dr] Scraping page {pg}...")
                 pg_biz = scrape_designrush(category, limit=limit, page=pg)
+                # Detect when DesignRush repeats page 1 results for non-existent pages
+                pg_websites = {b.get("website", "") for b in pg_biz if b.get("website")}
+                if pg > page and pg_websites and pg_websites.issubset(seen_websites):
+                    print(f"[dr] Page {pg} returned same results as previous page — no more pages")
+                    break
+                seen_websites.update(pg_websites)
                 businesses.extend(pg_biz)
                 if len(pg_biz) < limit:
                     print(f"[dr] Page {pg} returned {len(pg_biz)} (< {limit}) — no more pages")
