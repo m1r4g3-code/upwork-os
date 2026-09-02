@@ -1807,7 +1807,10 @@ def _personalized_agency_email(contact_name: str, observations: list,
     global _session_variant_counts
 
     niche = _detect_agency_niche(business_name, page_text)
-    niche_phrase = f"your {niche}" if niche else "your clients"
+    # Strip plural nouns so "SaaS companies" → "SaaS", "real estate agents" → "real estate"
+    _trailing = r'\s+(companies|brands|agents|businesses|firms|practices|contractors)\s*$'
+    niche_adj = re.sub(_trailing, '', niche, flags=re.I).strip() if niche else ""
+    niche_phrase = f"your {niche_adj} clients" if niche_adj else "your clients"
 
     report_obs   = [o for o in observations if any(x in o.lower() for x in ("report", "databox", "looker", "data studio"))]
     crm_obs      = [o for o in observations if any(x in o.lower() for x in ("crm", "spreadsheet", "pipedrive", "hubspot", "track"))]
@@ -1834,7 +1837,7 @@ def _personalized_agency_email(contact_name: str, observations: list,
 
     if chosen == "report":
         _use("report")
-        niche_ctx = f"for {niche}" if niche else "per client"
+        niche_ctx = f"for {niche_adj} clients" if niche_adj else "per client"
         return (
             f"{greeting}\n\n"
             f"Looks like {business_name} is still pulling client reports manually. "
@@ -1849,10 +1852,11 @@ def _personalized_agency_email(contact_name: str, observations: list,
         _use("crm")
         return (
             f"{greeting}\n\n"
-            f"No CRM visible on {business_name}'s site. My guess is leads and {niche_phrase} "
-            f"follow-ups are tracked in someone's inbox or a shared spreadsheet right now.\n\n"
-            f"Built a lead-to-client pipeline for a marketing agency last year: new contact in one "
-            f"place, auto-categorized, follow-up queued in Slack. About 2 weeks in n8n.\n\n"
+            f"No CRM visible on {business_name}'s site. "
+            f"Leads and follow-ups for {niche_phrase} are probably living in someone's inbox "
+            f"or a spreadsheet right now.\n\n"
+            f"Built a lead-to-client pipeline for a marketing agency: new contact in one place, "
+            f"auto-categorized, follow-up queued in Slack. About 2 weeks in n8n.\n\n"
             f"Is that still how you're tracking things?\n\nEmmanuel"
         ).strip()
 
@@ -1870,7 +1874,7 @@ def _personalized_agency_email(contact_name: str, observations: list,
 
     if chosen == "content":
         _use("content")
-        niche_ctx = f"for {niche}" if niche else "for multiple clients"
+        niche_ctx = f"for {niche_adj} clients" if niche_adj else "for multiple clients"
         return (
             f"{greeting}\n\n"
             f"No content scheduler visible on {business_name}'s site. "
@@ -1951,7 +1955,9 @@ def build_subject(business_name: str, observations: list, biz_type: str,
     if biz_type == "agency":
         niche = _detect_agency_niche(business_name, page_text)
         all_obs = " ".join(observations).lower()
-        niche_lbl = niche.split()[0] if niche else ""  # preserve original casing (e.g. SaaS, e-commerce)
+        # Strip trailing nouns: "SaaS companies" → "SaaS", "real estate agents" → "real estate"
+        _t = r'\s+(companies|brands|agents|businesses|firms|practices|contractors)\s*$'
+        niche_lbl = re.sub(_t, '', niche, flags=re.I).strip() if niche else ""
         if "report" in all_obs:
             prefix = f"{niche_lbl} reporting gap" if niche_lbl else "Client reporting gap"
             return f"{prefix}: {business_name}"
