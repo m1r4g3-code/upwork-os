@@ -1,16 +1,47 @@
-playwright>=1.40.0
-anthropic>=0.40.0
-pyyaml>=6.0
-rich>=13.0
-python-dotenv>=1.0
-youtube-transcript-api>=1.0
-requests>=2.31.0
-beautifulsoup4>=4.12.0
-browser-cookie3>=0.19.1
-pyperclip>=1.8.2
-curl-cffi>=0.6.0
-nodriver>=0.32
-# loom-review tool
-faster-whisper>=1.0.0
-opencv-python>=4.8.0
-yt-dlp>=2024.1.0
+# Pinned — generated with pip freeze 2026-09-12
+# To upgrade a package: pip install <package>==<new-version> then re-run pip freeze
+
+# Core scraping and browser automation
+playwright==1.49.0
+playwright-stealth==2.0.2
+nodriver==0.50.3
+curl_cffi==0.15.0
+browser-cookie3==0.20.1
+
+# HTTP and networking
+requests==2.32.5
+httpx==0.27.2
+aiohttp==3.13.3
+requests-oauthlib==2.0.0
+requests-toolbelt==1.0.0
+
+# HTML parsing
+beautifulsoup4==4.12.3
+
+# AI / LLM
+anthropic==0.104.1
+
+# Config and env
+python-dotenv==1.0.1
+PyYAML==6.0.2
+
+# CLI and output
+rich==13.9.4
+pyperclip==1.11.0
+
+# Market intelligence
+pytrends==4.9.2
+
+# PDF rendering
+weasyprint==68.1
+
+# Loom review tool
+faster-whisper==1.2.1
+opencv-python-headless==4.13.0.92
+yt-dlp==2026.7.4
+
+# YouTube transcripts
+youtube-transcript-api==1.2.4
+
+# Testing
+pytest==8.3.5

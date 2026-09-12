@@ -24,3 +24,16 @@ videos/**/*.mov
 # Unrelated downloads
 *.mp4
 *.mov
+
+# Sensitive non-credential files
+yt_cookies.txt
+pressflow-prd.txt
+Yt_cookies.json
+
+# Python cache (all levels)
+**/__pycache__/
+**/*.pyc
+**/*.pyo
+
+# Environment
+.env
