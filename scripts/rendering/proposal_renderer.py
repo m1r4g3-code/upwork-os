@@ -200,7 +200,7 @@ body {
 /* ─ SECTIONS ─ */
 .section { margin-top: 20mm; padding-bottom: 14mm; border-bottom: 1px solid var(--border); }
 .section:first-child { margin-top: 0; }
-.section:last-child { border-bottom: none; }
+.section:last-child { border-bottom: none; padding-bottom: 0; }
 
 .section-label {
   font-family: 'JetBrains Mono', monospace;
@@ -547,7 +547,7 @@ def section(label, h2, content_html):
     num = f"{_sec_count:02d}"
     return f"""
 <div class="section">
-  <span class="section-label">&#8212; {num} &middot; {esc(label.upper())}</span>
+  <span class="section-label">// {num} &middot; {esc(label.upper())}</span>
   <div class="section-rule"></div>
   <h2>{esc(h2)}</h2>
   {content_html}
@@ -638,7 +638,7 @@ def deliverables_html(milestones):
     <span class="deliverable-title">{esc(m['title'])}</span>
   </div>
   <ul>{bullets}</ul>
-  <span class="checkpoint">Checkpoint &#8212; {esc(m['checkpoint'])}</span>
+  <span class="checkpoint">Checkpoint: {esc(m['checkpoint'])}</span>
 </div>"""
     return html
 
@@ -716,17 +716,30 @@ def build_html(data):
         f'<p>{data["situation"]}</p>'
     )
 
+    # ▪ CUSTOM SECTIONS (optional): [{"label", "title", "html", "position"}]
+    #   position: "after_overview" (default) | "after_pipeline" | "after_scope"
+    def custom(pos):
+        out = ""
+        for cs in data.get("custom_sections", []):
+            if cs.get("position", "after_overview") == pos:
+                out += section(cs["label"], cs["title"], cs["html"])
+        return out
+
+    body_sections += custom("after_overview")
+
     # ▪ WORKFLOW STEPS (if provided)
     if data.get("workflow_steps"):
         body_sections += section(
             "The Pipeline",
-            data.get("pipeline_title", "How the System Works — Step by Step"),
+            data.get("pipeline_title", "How the System Works, Step by Step"),
             steps_html(data["workflow_steps"])
         )
 
     # ▪ DARK CALLOUT (if provided)
     if data.get("dark_callout"):
         body_sections += dark_block_html(data["dark_callout"])
+
+    body_sections += custom("after_pipeline")
 
     # ▪ WHAT I'LL BUILD (scope)
     build_content = ""
@@ -752,14 +765,16 @@ def build_html(data):
     if data.get("deferred_note"):
         build_content += f'<div class="callout">{esc(data["deferred_note"])}</div>'
     if build_content:
-        body_sections += section("Scope", "What I'll Build", build_content)
+        body_sections += section("Scope", data.get("scope_title", "What I'll Build"), build_content)
+
+    body_sections += custom("after_scope")
 
     # ▪ COST PER RUN (if provided)
     if data.get("cost_per_run"):
         cpr = data["cost_per_run"]
         body_sections += section(
             "Cost Per Run",
-            cpr.get("title", "Exact Cost Per Video — Automated Pipeline"),
+            cpr.get("title", "Exact Cost Per Video, Automated Pipeline"),
             f'<p>{cpr.get("intro","")}</p>' + cost_table_html(
                 cpr["rows"],
                 cpr.get("unit_header","UNIT PRICE"),
@@ -790,12 +805,15 @@ def build_html(data):
         body_sections += section("Ongoing Costs", "Ongoing Platform Costs", infra_content)
 
     # ▪ INVESTMENT
-    inv_content = investment_html(data)
-    if data.get("investment_note"):
-        inv_content += f'<div class="callout">{esc(data["investment_note"])}</div>'
-    if data.get("payment_terms"):
-        inv_content += f'<p class="sub-label">Payment terms</p><p>{data["payment_terms"]}</p>'
-    body_sections += section("Investment", "Investment", inv_content)
+    # Skipped entirely when the proposal carries no pricing
+    has_pricing = any(data.get(k) for k in ("payment_schedule", "investment_options", "investment_note", "payment_terms"))
+    if has_pricing:
+        inv_content = investment_html(data)
+        if data.get("investment_note"):
+            inv_content += f'<div class="callout">{esc(data["investment_note"])}</div>'
+        if data.get("payment_terms"):
+            inv_content += f'<p class="sub-label">Payment terms</p><p>{data["payment_terms"]}</p>'
+        body_sections += section("Investment", "Investment", inv_content)
 
     # ▪ WHAT I NEED FROM YOU
     reqs = data.get("requirements", [])
@@ -804,7 +822,7 @@ def build_html(data):
     req_items = "".join(f"<li>{esc(r)}</li>" for r in reqs)
     body_sections += section(
         "Next Step",
-        "What I Need From You",
+        data.get("next_title", "What I Need From You"),
         f'<ul class="requirements">{req_items}</ul>'
     )
 
@@ -816,7 +834,7 @@ def build_html(data):
     topbar_right += " &nbsp;&middot;&nbsp; Confidential"
     topbar = (
         '<div class="doc-topbar">'
-        '<span class="doc-topbar-brand">Hephzibah</span>'
+        f'<span class="doc-topbar-brand">{esc(data.get("brand_name", "Hephzibah"))}</span>'
         f'<span class="doc-topbar-right">{topbar_right}</span>'
         '</div>'
     )
@@ -867,7 +885,11 @@ def render_pdf(html: str, output_path: str):
                 timeout=60000,
             )
             page.wait_for_timeout(3000)
-            height = page.evaluate("document.documentElement.scrollHeight")
+            # measure in print mode (it lays out slightly taller than screen) plus a small buffer,
+            # so the footer never spills onto a second, empty page
+            page.emulate_media(media="print")
+            page.wait_for_timeout(300)
+            height = page.evaluate("Math.ceil(document.documentElement.getBoundingClientRect().height)") + 8
             page.pdf(
                 path=output_path,
                 width="794px",

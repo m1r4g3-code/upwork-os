@@ -1480,7 +1480,7 @@ def _claude_analyze_and_write(
       - subject_line (3-5 words, signal-specific)
     Returns a dict with those keys. Falls back to empty if no AI key.
     """
-    if not AI_KEY:
+    if not AI_KEY.startswith("sk-ant-"):
         return {}
 
     signal_context = {
@@ -2203,7 +2203,7 @@ def run_prospector(source: str = "maps", query: str = "", category: str = "",
                    industry: str = "", limit: int = 10, niche: str = "",
                    auto: bool = False, dry_run: bool = False,
                    page: int = 1, pages: int = 1) -> None:
-    from scripts.notify import send as tg_send
+    from scripts.ops.notify import send as tg_send
 
     _reset_variant_counts()  # fresh variant cap for every run
 
@@ -2213,6 +2213,8 @@ def run_prospector(source: str = "maps", query: str = "", category: str = "",
         print(f"[prospector] Hunter.io: enabled (decision-maker email finding active)")
     else:
         print(f"[prospector] Hunter.io: disabled (set HUNTER_API_KEY in config for better emails)")
+    if not AI_KEY.startswith("sk-ant-"):
+        print("[prospector] Claude analysis: disabled (ANTHROPIC_API_KEY is missing or is not an Anthropic key). Using template emails.")
 
     # Phase 1: Fetch businesses from the right source
     if source == "maps":
@@ -2419,7 +2421,7 @@ def run_prospector(source: str = "maps", query: str = "", category: str = "",
     print(f"  Sent:     {sent_count}")
     print(f"  Created:  {len(created)} nodes")
     print(f"  No email: {len(no_email)}")
-    print(f"  Skipped:  {len(skipped)} (no website)")
+    print(f"  Skipped:  {len(skipped)} (already contacted or no website)")
 
     if not dry_run:
         source_label = {

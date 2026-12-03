@@ -1,0 +1,253 @@
+[
+ {
+  "id": "A1",
+  "beat": "1 hook",
+  "src": "lab",
+  "in": 1.75,
+  "out": 2.941,
+  "line": "Every Minion you have ever seen",
+  "start": 0.0,
+  "dur": 1.171
+ },
+ {
+  "id": "A2",
+  "beat": "1 hook",
+  "src": "history",
+  "in": 124.4,
+  "out": 125.363,
+  "line": "is wearing goggles.",
+  "start": 1.171,
+  "dur": 0.943
+ },
+ {
+  "id": "B",
+  "beat": "1 hook",
+  "src": "history",
+  "in": 101.6,
+  "out": 102.898,
+  "line": "And nobody ever tells you why.",
+  "start": 2.114,
+  "dur": 1.278
+ },
+ {
+  "id": "C",
+  "beat": "2 obvious",
+  "src": "lab",
+  "in": 14.8,
+  "out": 16.808,
+  "line": "Easy answer: Gru handed them out",
+  "start": 3.392,
+  "dur": 1.988
+ },
+ {
+  "id": "C2",
+  "beat": "2 obvious",
+  "src": "lab",
+  "in": 23.4,
+  "out": 24.804,
+  "line": "as lab safety gear.",
+  "start": 5.38,
+  "dur": 1.384
+ },
+ {
+  "id": "D",
+  "beat": "2 obvious",
+  "src": "lab",
+  "in": 0.2,
+  "out": 1.175,
+  "line": "Makes sense.",
+  "start": 6.764,
+  "dur": 0.955
+ },
+ {
+  "id": "E",
+  "beat": "2 obvious",
+  "src": "history",
+  "in": 49.4,
+  "out": 51.407,
+  "line": "These guys set things on fire for fun.",
+  "start": 7.719,
+  "dur": 1.987
+ },
+ {
+  "id": "F",
+  "beat": "3 evidence",
+  "src": "history",
+  "in": 1.0,
+  "out": 2.564,
+  "line": "Except Minions were wearing goggles",
+  "start": 9.706,
+  "dur": 1.544
+ },
+ {
+  "id": "F2",
+  "beat": "3 evidence",
+  "src": "lab",
+  "in": 33.5,
+  "out": 35.148,
+  "line": "long before Gru was even born.",
+  "start": 11.25,
+  "dur": 1.628
+ },
+ {
+  "id": "G",
+  "beat": "3 evidence",
+  "src": "history",
+  "in": 16.5,
+  "out": 17.639,
+  "line": "Dinosaurs.",
+  "start": 12.878,
+  "dur": 1.119
+ },
+ {
+  "id": "H",
+  "beat": "3 evidence",
+  "src": "history",
+  "in": 88.0,
+  "out": 89.034,
+  "line": "Cavemen.",
+  "start": 13.997,
+  "dur": 1.014
+ },
+ {
+  "id": "I",
+  "beat": "3 evidence",
+  "src": "history",
+  "in": 117.2,
+  "out": 118.513,
+  "line": "Ancient Egypt.",
+  "start": 15.011,
+  "dur": 1.293
+ },
+ {
+  "id": "J",
+  "beat": "3 evidence",
+  "src": "history",
+  "in": 4.0,
+  "out": 5.311,
+  "line": "Same goggles.",
+  "start": 16.304,
+  "dur": 1.291
+ },
+ {
+  "id": "K",
+  "beat": "3b cta",
+  "src": "purple",
+  "in": 59.2,
+  "out": 61.138,
+  "line": "Before the real answer, subscribe...",
+  "zoom": 1.25,
+  "start": 17.595,
+  "dur": 1.918
+ },
+ {
+  "id": "K2",
+  "beat": "3b cta",
+  "src": "purple",
+  "in": 69.75,
+  "out": 70.81,
+  "speed": 0.5,
+  "zoom": 1.25,
+  "line": "or a Minion steals your glasses tonight.",
+  "start": 19.513,
+  "dur": 2.08
+ },
+ {
+  "id": "L",
+  "beat": "4 suspect 2",
+  "src": "history",
+  "in": 141.2,
+  "out": 143.814,
+  "line": "So maybe they're born with them, like part of their body?",
+  "start": 21.593,
+  "dur": 2.594
+ },
+ {
+  "id": "N",
+  "beat": "5 evidence",
+  "src": "purple",
+  "in": 67.6,
+  "out": 69.225,
+  "line": "Nope. Watch this.",
+  "zoom": 1.25,
+  "start": 24.187,
+  "dur": 1.69,
+  "speed": 0.95
+ },
+ {
+  "id": "O",
+  "beat": "5 evidence",
+  "src": "purple",
+  "in": 73.4,
+  "out": 73.886,
+  "line": "The glass cracks.",
+  "zoom": 1.25,
+  "speed": 0.32,
+  "start": 25.877,
+  "dur": 1.456
+ },
+ {
+  "id": "P",
+  "beat": "5 evidence",
+  "src": "purple",
+  "in": 75.0,
+  "out": 75.979,
+  "speed": 0.4,
+  "line": "Real glass. Somebody built these.",
+  "zoom": 1.25,
+  "start": 27.333,
+  "dur": 2.397
+ },
+ {
+  "id": "Q",
+  "beat": "6 deduction",
+  "src": "history",
+  "in": 70.0,
+  "out": 72.229,
+  "line": "And back then there was nobody around to build them.",
+  "start": 29.73,
+  "dur": 2.209
+ },
+ {
+  "id": "R",
+  "beat": "6 deduction",
+  "src": "history",
+  "in": 136.0,
+  "out": 137.393,
+  "line": "Except the Minions.",
+  "start": 31.939,
+  "dur": 1.373
+ },
+ {
+  "id": "S",
+  "beat": "7 payoff",
+  "src": "history",
+  "in": 129.0,
+  "out": 130.566,
+  "line": "Which means Minions invented goggles",
+  "speed": 0.9,
+  "start": 33.312,
+  "dur": 1.718
+ },
+ {
+  "id": "T",
+  "beat": "7 payoff",
+  "src": "history",
+  "in": 90.0,
+  "out": 91.833,
+  "line": "before humans even invented the wheel.",
+  "start": 35.03,
+  "dur": 1.813
+ },
+ {
+  "id": "U",
+  "beat": "8 loop",
+  "src": "lab",
+  "in": 2.25,
+  "out": 3.315,
+  "line": "And now you know why...",
+  "speed": 0.62,
+  "start": 36.843,
+  "dur": 1.686
+ }
+]
