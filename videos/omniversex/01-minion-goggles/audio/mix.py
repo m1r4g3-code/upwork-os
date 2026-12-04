@@ -42,13 +42,22 @@ add("boom-2.mp3", 0.0, 0.55)
 # transitions: one sound family per move
 TR_SOUND = {"zoomblur": ("deepwhoosh", 0.6), "whip": ("swish", 0.6), "whipV": ("swish", 0.6),
             "smear": ("whoosh-2.mp3", 0.5), "spin": ("swoosh-1.mp3", 0.55), "punch": ("thud", 0.5)}
+whooshy = []
 for s in tlj["shots"]:
     if s["start"] < 0.05:
         continue
     if s["tr"] == "tv":
         add("tvon", s["start"], 0.5); add("glitch", s["start"] + 0.02, 0.55)
+    elif s["tr"] == "punch" and s["id"] not in ("G",):
+        add("thud", s["start"], 0.5)
     elif s["tr"] in TR_SOUND and s["id"] not in ("G",):
-        add(TR_SOUND[s["tr"]][0], s["start"], TR_SOUND[s["tr"]][1])
+        whooshy.append(s)
+# v6 (user: frequent identical whooshes sounded robotic): 11 whooshes cut to 3, spread out,
+# each a different sample, quieter. The other moves ride on the music.
+WH_PICK = [("deepwhoosh", 0.38), ("swoosh-1.mp3", 0.34), ("whoosh-2.mp3", 0.30)]
+keep = [whooshy[round(i * (len(whooshy) - 1) / 2)] for i in range(3)] if len(whooshy) >= 3 else whooshy
+for (name, vol), s in zip(WH_PICK, keep):
+    add(name, s["start"], vol)
 for e in tlj["fx"]:
     if e["type"] == "paper":
         add("paper", e["t"] + 0.08, 0.85)
@@ -88,7 +97,7 @@ inputs = ["-i", os.path.join(P, "voice", "vo.wav"), "-ss", str(MUSIC_START), "-i
 for path, _, _ in events:
     inputs += ["-i", path]
 fc = [f"[0:a]aformat=sample_rates=44100:channel_layouts=stereo,apad=whole_dur={TOTAL:.3f}[vo]",
-      f"[1:a]atrim=0:{TOTAL:.3f},aformat=sample_rates=44100:channel_layouts=stereo,volume=0.255,"
+      f"[1:a]atrim=0:{TOTAL:.3f},aformat=sample_rates=44100:channel_layouts=stereo,volume=0.36,"
       f"afade=t=in:st=0:d=0.3,afade=t=out:st={TOTAL - 0.8:.3f}:d=0.8[mu]"]
 labels = ["[vo]", "[mu]"]
 for i, (path, t, v) in enumerate(events):

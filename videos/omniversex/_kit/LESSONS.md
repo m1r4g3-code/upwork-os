@@ -1,0 +1,30 @@
+# OmniverseX: lessons from published Shorts
+
+Every new script and upload is checked against this list before voice or edit work starts. Each lesson says where the evidence came from. A lesson marked PENDING is waiting on the retention graph.
+
+## Short 01: "Why EVERY Minion Wears Goggles 😳" (gyQyDXIHyhI, public 2026-12-04 00:05 UTC)
+First 15 h: 4,817 views, 25.9 h watch time (about 19 s per view on 38.6 s, so about 50% watched), +10 subs, 53 likes. vidIQ's 14-day "typical" forecast was 1.9K; it beat that in under a day.
+
+### Keep (worked)
+1. **Hidden Pixel opening** (cover frames 0 to 2, blur drop, hit on the first word). YouTube's three test batches in hours 1 to 3 each passed (0 > 550 > 900 > 1,300), then it got a wider second push.
+2. **Proven topic + detective structure** (obvious answer, suspects killed by real scenes).
+3. **Mix:** music at 0.36, only 3 whooshes. No complaints about robotic sound.
+
+### Fix (mistakes, with evidence)
+1. **The payoff must answer the exact question in the title.** Title asked WHY; the payoff answered WHO made them. Viewer comment 11:06: "Nobody still tells me why". Rule: write the title question at the top of the script and check that the payoff line answers it word for word.
+2. **No mid-video subscribe ask. If there's a CTA at all: 2 s max, before 10 s, themed.** Ours ran 3.4 s at 17.7 to 21.0 s, which is the flop pattern from our own teardown (Max Volt 222K, Unknown Lore 60K put theirs at 13 to 14 s). Average view of about 19 s lands right on it. PENDING: confirm the cliff on the retention graph.
+3. **No vague loop ending.** "And now you know why..." restated instead of punching. End on the payoff line itself.
+4. **Give the first 12 h US daytime: go public about 14:00 to 16:00 UTC (9 to 11 am New York, 3 to 5 pm Lagos).** We went public at 00:05 UTC (7 pm New York): the test batches used up the US evening, hours 3.5 to 8 (10:30 pm to 3 am New York) were flat at about 1,400 to 1,600, and growth came back from 08:00 UTC (Europe morning), faster from 11:00 UTC (US morning). PENDING: the country split; if most views are Europe or Asia, shift this.
+5. **Don't repeat the exact question competitors already answered** unless our answer is new. Short 01 copied Wentworth's payoff (Minions invented goggles); a new angle needs a new answer.
+
+## Pre-publish checklist
+- [ ] Title question written at the top of the script; payoff answers it directly
+- [ ] Two suspects, each killed by a specific scene (timestamp noted)
+- [ ] Payoff is bigger than the question and is the last line
+- [ ] No CTA, or one themed CTA of 2 s max, before 10 s
+- [ ] Humor beat about every 15 s
+- [ ] 35 to 45 s, about 200 wpm
+- [ ] Hidden Pixel opening applied (opening_hp.py), frame 0 sharp
+- [ ] Upload unlisted, wait for the copyright check, go public about 14:00 to 16:00 UTC
+- [ ] Pin a comment that asks viewers a question
+- [ ] 24 h and 72 h: pull stats with scripts/yt/yt_analytics.py and add a section here

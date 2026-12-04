@@ -41,7 +41,7 @@ All generated with ElevenLabs for this channel (ours to use). The `.wav` files a
 Narrator: ElevenLabs **Liam** (`TX3LPaxmHKxFdv7VOQHJ`), multilingual v2, stability 0.4, similarity 0.8, style 0.35, speed 1.1 (hook 1.2).
 Tools: `01-minion-goggles/voice/gen_vo.py` (3 to 9 takes per beat, keeps the take closest to the hit profile, trims pauses), `add_pauses.py` (0.35 s breathing room after reveal words). Target profile from 10 hits: pitch movement ~5.3 semitones, range ~13, ~200 wpm, hook ~10% faster.
 
-## Edit pipeline (copy `01-minion-goggles/` for a new video)
+## Edit pipeline (copy `02-minion-real-reason/` for a new video: it has the fixed opening_hp.py that streams frames and never trims the ending)
 1. `shots.json`: shot list (source, in point, speed, the script line it covers).
 2. `voice/gen_vo.py`, then `voice/add_pauses.py`.
 3. `retime.py`: shots timed to the words.

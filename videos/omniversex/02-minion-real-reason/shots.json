@@ -1,0 +1,272 @@
+[
+ {
+  "id": "A1",
+  "beat": "1 hook",
+  "src": "ocean",
+  "in": 0.1,
+  "out": 1.347,
+  "line": "Minions crawled out of the ocean...",
+  "start": 0.0,
+  "dur": 1.227
+ },
+ {
+  "id": "A2",
+  "beat": "1 hook",
+  "src": "ocean",
+  "in": 21.2,
+  "out": 22.238,
+  "line": "already wearing goggles.",
+  "start": 1.227,
+  "dur": 1.018
+ },
+ {
+  "id": "A3",
+  "beat": "1 hook",
+  "src": "ocean",
+  "in": 4.0,
+  "out": 4.981,
+  "line": "Like, day one.",
+  "start": 2.245,
+  "dur": 0.961
+ },
+ {
+  "id": "B1",
+  "beat": "2 obvious",
+  "src": "ocean",
+  "in": 9.0,
+  "out": 10.574,
+  "line": "First thought? Swim goggles.",
+  "start": 3.206,
+  "dur": 1.554
+ },
+ {
+  "id": "B2",
+  "beat": "2 obvious",
+  "src": "ocean",
+  "in": 12.0,
+  "out": 13.495,
+  "line": "Makes sense, it's the ocean.",
+  "start": 4.76,
+  "dur": 1.475
+ },
+ {
+  "id": "C1",
+  "beat": "3 evidence",
+  "src": "history",
+  "in": 1.0,
+  "out": 2.968,
+  "line": "But then they just... never take them off.",
+  "start": 6.235,
+  "dur": 1.948
+ },
+ {
+  "id": "C2",
+  "beat": "3 evidence",
+  "src": "history",
+  "in": 16.5,
+  "out": 17.899,
+  "line": "Dinosaurs? Goggles.",
+  "start": 8.183,
+  "dur": 1.379
+ },
+ {
+  "id": "C3",
+  "beat": "3 evidence",
+  "src": "history",
+  "in": 123.95,
+  "out": 125.428,
+  "line": "Ancient Egypt? Goggles.",
+  "start": 9.562,
+  "dur": 1.458
+ },
+ {
+  "id": "C4",
+  "beat": "3 evidence",
+  "src": "history",
+  "in": 70.0,
+  "out": 71.641,
+  "line": "A million years on dry land.",
+  "start": 11.02,
+  "dur": 1.621
+ },
+ {
+  "id": "C5",
+  "beat": "3 evidence",
+  "src": "history",
+  "in": 133.2,
+  "out": 134.137,
+  "line": "Still goggles.",
+  "start": 12.641,
+  "dur": 0.917
+ },
+ {
+  "id": "D1",
+  "beat": "4 suspect 2",
+  "src": "lab",
+  "in": 27.0,
+  "out": 28.578,
+  "line": "Okay, safety goggles then.",
+  "start": 13.558,
+  "dur": 1.558
+ },
+ {
+  "id": "D2",
+  "beat": "4 suspect 2",
+  "src": "history",
+  "in": 49.4,
+  "out": 51.207,
+  "line": "These guys blow stuff up for fun.",
+  "start": 15.116,
+  "dur": 1.787
+ },
+ {
+  "id": "E1",
+  "beat": "5 evidence",
+  "src": "ocean",
+  "in": 17.5,
+  "out": 19.599,
+  "line": "Except they had them before fire was even a thing.",
+  "start": 16.903,
+  "dur": 2.079
+ },
+ {
+  "id": "E2",
+  "beat": "5 evidence",
+  "src": "history",
+  "in": 40.0,
+  "out": 41.663,
+  "line": "Protecting them from what, exactly?",
+  "start": 18.982,
+  "dur": 1.643
+ },
+ {
+  "id": "F1",
+  "beat": "6 reveal",
+  "src": "history",
+  "in": 138.0,
+  "out": 139.451,
+  "line": "So here's the part that got me.",
+  "start": 20.625,
+  "dur": 1.431
+ },
+ {
+  "id": "F2",
+  "beat": "6 reveal",
+  "src": "history",
+  "in": 62.0,
+  "out": 65.975,
+  "line": "Early on, the people who made the Minions pictured them as little underground creatures.",
+  "start": 22.056,
+  "dur": 3.955
+ },
+ {
+  "id": "F3",
+  "beat": "6 reveal",
+  "src": "history",
+  "in": 106.0,
+  "out": 106.737,
+  "line": "Like moles.",
+  "start": 26.011,
+  "dur": 0.717
+ },
+ {
+  "id": "F4",
+  "beat": "6 reveal",
+  "src": "history",
+  "in": 140.0,
+  "out": 141.003,
+  "line": "Living in the dark.",
+  "start": 26.728,
+  "dur": 0.983
+ },
+ {
+  "id": "G1",
+  "beat": "7 logic",
+  "src": "history",
+  "in": 155.0,
+  "out": 157.414,
+  "line": "And eyes built for the dark... hate sunlight.",
+  "start": 27.711,
+  "dur": 2.394
+ },
+ {
+  "id": "G2",
+  "beat": "7 logic",
+  "src": "lab",
+  "in": 1.75,
+  "out": 2.89,
+  "line": "So those aren't goggles.",
+  "start": 30.105,
+  "dur": 1.12
+ },
+ {
+  "id": "G3",
+  "beat": "7 logic",
+  "src": "ocean",
+  "in": 22.0,
+  "out": 23.443,
+  "line": "They're sunglasses.",
+  "start": 31.225,
+  "dur": 1.423
+ },
+ {
+  "id": "H1",
+  "beat": "8 payoff",
+  "src": "history",
+  "in": 102.0,
+  "out": 103.808,
+  "line": "Which kinda explains who they work for.",
+  "start": 32.648,
+  "dur": 1.788
+ },
+ {
+  "id": "H2",
+  "beat": "8 payoff",
+  "src": "history",
+  "in": 88.0,
+  "out": 89.734,
+  "line": "A caveman, in a cave.",
+  "start": 34.436,
+  "dur": 1.714
+ },
+ {
+  "id": "H3",
+  "beat": "8 payoff",
+  "src": "history",
+  "in": 142.0,
+  "out": 144.134,
+  "line": "A vampire, in a pitch black castle.",
+  "start": 36.15,
+  "dur": 2.114
+ },
+ {
+  "id": "H4",
+  "beat": "8 payoff",
+  "src": "lab",
+  "in": 61.0,
+  "out": 63.312,
+  "line": "Gru... in a secret lab under his house.",
+  "start": 38.264,
+  "dur": 2.292
+ },
+ {
+  "id": "H5",
+  "beat": "8 payoff",
+  "src": "lab",
+  "in": 15.4,
+  "out": 17.488,
+  "line": "They're not looking for the most evil boss.",
+  "start": 40.556,
+  "dur": 2.068
+ },
+ {
+  "id": "H6",
+  "beat": "8 payoff",
+  "src": "history",
+  "in": 148.0,
+  "out": 150.109,
+  "line": "They're looking for the darkest basement.",
+  "start": 42.624,
+  "dur": 2.089
+ }
+]

@@ -16,6 +16,7 @@ credentials.json
 token.json
 data/pending_approvals.json
 .gmail_token.json
+.yt_token.json
 data/email_watcher_state.json
 logs/
 # Large video files
@@ -37,3 +38,4 @@ Yt_cookies.json
 
 # Environment
 .env
+token_drive.json
