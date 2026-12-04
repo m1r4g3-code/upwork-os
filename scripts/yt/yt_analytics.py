@@ -93,6 +93,16 @@ def video(yt, ya, vid):
     start = v["snippet"]["publishedAt"][:10]; end = dt.date.today().isoformat()
     f = f"video=={vid}"
     totals = report(ya, start, end, "views,averageViewDuration,averageViewPercentage,likes,subscribersGained", filters=f)
+    # Shorts: views count every start/replay; engagedViews keeps the older count. Their ratio is the API's closest
+    # stand-in for Studio's "viewed vs swiped away". Optional: older API projects may reject the metric.
+    try:
+        ev = report(ya, start, end, "engagedViews", filters=f)
+        if totals and ev:
+            totals[0]["engagedViews"] = ev[0].get("engagedViews")
+            if totals[0].get("views"):
+                totals[0]["engaged_share"] = round(ev[0]["engagedViews"] / totals[0]["views"], 3)
+    except Exception as e:
+        totals and totals[0].setdefault("engagedViews", f"unavailable: {type(e).__name__}")
     traffic = report(ya, start, end, "views", dimensions="insightTrafficSourceType", filters=f, sort="-views")
     retention = report(ya, start, end, "audienceWatchRatio,relativeRetentionPerformance",
                        dimensions="elapsedVideoTimeRatio", filters=f)

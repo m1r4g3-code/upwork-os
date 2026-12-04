@@ -23,7 +23,9 @@ First 15 h: 4,817 views, 25.9 h watch time (about 19 s per view on 38.6 s, so ab
 - [ ] Payoff is bigger than the question and is the last line
 - [ ] No CTA, or one themed CTA of 2 s max, before 10 s
 - [ ] Humor beat about every 15 s
-- [ ] 35 to 45 s, about 200 wpm
+- [ ] 45 to 55 s, 120 to 140 words, about 175 to 185 wpm (measured on 118 mature niche Shorts: hits 51 s / 129 words / 176 wpm vs flops 37 s / 98 / 185; see research/script-structure-measured.md)
+- [ ] Topic from the reliable list (topic_radar.py) + ONE claim that reframes a loved character; no lists, news or recent releases
+- [ ] First 10 words say the title's promise; last line is the conclusion
 - [ ] Hidden Pixel opening applied (opening_hp.py), frame 0 sharp
 - [ ] Upload unlisted, wait for the copyright check, go public about 14:00 to 16:00 UTC
 - [ ] Pin a comment that asks viewers a question
