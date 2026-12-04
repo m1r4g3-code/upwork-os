@@ -28,3 +28,6 @@ First 15 h: 4,817 views, 25.9 h watch time (about 19 s per view on 38.6 s, so ab
 - [ ] Upload unlisted, wait for the copyright check, go public about 14:00 to 16:00 UTC
 - [ ] Pin a comment that asks viewers a question
 - [ ] 24 h and 72 h: pull stats with scripts/yt/yt_analytics.py and add a section here
+
+## Short 02: running test (public 2026-12-05 16:00 UTC)
+Test: no CTA at all vs Short 01's 3.4 s ask at 17.7 s. Measure: retention at 17 to 21 s, average % viewed, subs per 1K views. Results go here at 24 h and 72 h.
