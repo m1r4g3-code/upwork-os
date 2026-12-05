@@ -48,3 +48,4 @@ Test: no CTA at all vs Short 01's 3.4 s ask at 17.7 s. Measure: retention at 17 
   - **Clip boundaries:** check every clip for scene changes before rendering. The frame-difference check found 3 clips that opened on a neighbouring shot (B1, C1, G1). The contact sheet at 2 s intervals missed them.
   - **Years:** spell them out in the voice text ("nineteen-forty") and map them back to digits in the captions. ElevenLabs then reads them right, and the word count stays aligned for retime.
   - **Comparison footage:** a 1950 vs 1966 side-by-side source can be stacked top and bottom for 9:16 (`panel: stack` in cut.py).
+- **Hook style (decided 2026-12-05):** kept the statement hook ("Tom and Jerry's owner never had a name. Not once.") rather than a question opener. In the corpus, question openers are fixed channel templates used in hits and flops alike, so they don't predict views. Question vs statement opener is the candidate single-variable test for Short 04.
