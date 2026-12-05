@@ -26,7 +26,7 @@ except ImportError:
     print("ERROR: playwright not installed. Run: pip install playwright && playwright install chromium")
     sys.exit(1)
 
-ROOT   = Path(__file__).parent.parent
+ROOT   = Path(__file__).resolve().parents[2]
 ASSETS = ROOT / "outputs" / "assets"
 OUT    = ROOT / "outputs" / "portfolio"
 
@@ -1541,7 +1541,7 @@ async def render_project_hephzibah_os(out_dir: Path):
 
 async def _render_synthetic_png(html_content: str, width: int, height: int) -> str:
     """Render an HTML string to PNG and return as a base64 data URI."""
-    tmp = Path(__file__).parent.parent / "outputs" / "assets" / "_hf_tmp_synth.html"
+    tmp = Path(__file__).resolve().parents[2] / "outputs" / "assets" / "_hf_tmp_synth.html"
     tmp.write_text(html_content, encoding="utf-8")
     try:
         async with async_playwright() as pw:

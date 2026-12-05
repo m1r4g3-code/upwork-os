@@ -21,7 +21,7 @@ import urllib.error
 from pathlib import Path
 from datetime import datetime
 
-sys.path.insert(0, str(Path(__file__).parent.parent.parent))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2].parent))
 
 try:
     import config
@@ -31,7 +31,7 @@ try:
 except ImportError:
     TOKEN   = ""
     CHAT_ID = ""
-    APPROVALS_FILE = Path(__file__).parent.parent / "data" / "pending_approvals.json"
+    APPROVALS_FILE = Path(__file__).resolve().parents[2] / "data" / "pending_approvals.json"
 
 
 BASE_URL = f"https://api.telegram.org/bot{TOKEN}"

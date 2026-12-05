@@ -21,7 +21,7 @@ from datetime import datetime, date, timedelta
 
 # ─── Paths ────────────────────────────────────────────────────────────────────
 
-ROOT       = Path(__file__).parent.parent
+ROOT       = Path(__file__).resolve().parents[2]
 BRAIN      = ROOT / "hephzibah-brain-temp"
 QUEUE_FILE = BRAIN / "_QUEUE.md"
 SESSION_FILE = BRAIN / "_SESSION.md"

@@ -31,7 +31,7 @@ except ImportError:
     print("ERROR: playwright not installed. Run: pip install playwright && playwright install chromium")
     sys.exit(1)
 
-ROOT   = Path(__file__).parent.parent
+ROOT   = Path(__file__).resolve().parents[2]
 ASSETS = ROOT / "outputs" / "assets"
 FRAMES = ASSETS / "final-test-frames"
 

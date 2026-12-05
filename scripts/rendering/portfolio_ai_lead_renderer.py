@@ -26,7 +26,7 @@ except ImportError:
     print("ERROR: playwright not installed. Run: pip install playwright && playwright install chromium")
     sys.exit(1)
 
-ROOT       = Path(__file__).parent.parent
+ROOT       = Path(__file__).resolve().parents[2]
 SHOTS      = Path("C:/Users/HomePC/Pictures/Screenshots")
 DASHBOARD  = SHOTS / "Screenshot 2026-08-28 181433.png"
 WORKFLOW   = SHOTS / "Screenshot 2026-08-28 181416.png"

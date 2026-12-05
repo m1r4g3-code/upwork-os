@@ -23,7 +23,7 @@ from datetime import datetime, date
 
 # ─── Paths ────────────────────────────────────────────────────────────────────
 
-ROOT          = Path(__file__).parent.parent
+ROOT          = Path(__file__).resolve().parents[2]
 BRAIN         = ROOT / "hephzibah-brain-temp"
 QUEUE_FILE    = BRAIN / "_QUEUE.md"
 PIPELINE_FILE = BRAIN / "_PIPELINE.md"

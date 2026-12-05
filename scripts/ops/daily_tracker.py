@@ -22,7 +22,7 @@ import argparse
 from pathlib import Path
 from datetime import datetime, date, timedelta
 
-ROOT      = Path(__file__).parent.parent
+ROOT      = Path(__file__).resolve().parents[2]
 LOGS_DIR  = ROOT / "logs"
 DATA_FILE = LOGS_DIR / "outreach_rhythm.json"
 
