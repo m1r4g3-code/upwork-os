@@ -14,5 +14,40 @@
       "Bash(git -C hephzibah-brain-temp push*)",
       "Bash(pip install*)"
     ]
+  },
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cd \"$CLAUDE_PROJECT_DIR\" && python scripts/vault_autosave.py stop >/dev/null 2>&1 || true",
+            "timeout": 120
+          }
+        ]
+      }
+    ],
+    "PreCompact": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cd \"$CLAUDE_PROJECT_DIR\" && python scripts/vault_autosave.py precompact >/dev/null 2>&1 || true",
+            "timeout": 120
+          }
+        ]
+      }
+    ],
+    "SessionEnd": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cd \"$CLAUDE_PROJECT_DIR\" && python scripts/vault_autosave.py session-end >/dev/null 2>&1 || true",
+            "timeout": 120
+          }
+        ]
+      }
+    ]
   }
 }
