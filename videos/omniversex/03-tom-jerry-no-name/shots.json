@@ -25,12 +25,12 @@
   "id": "B1",
   "beat": "2 proof name",
   "src": "mc",
-  "in": 128.0,
+  "in": 128.22,
   "speed": 1,
   "line": "Nineteen cartoons, from nineteen-forty to nineteen-fifty-two,",
   "start": 2.832,
   "dur": 3.486,
-  "out": 131.506
+  "out": 131.726
  },
  {
   "id": "B2",
@@ -58,12 +58,12 @@
   "id": "C1",
   "beat": "3 proof body",
   "src": "sep",
-  "in": 152.3,
+  "in": 152.6,
   "speed": 1,
   "line": "And we barely saw her.",
   "start": 10.756,
   "dur": 1.303,
-  "out": 153.623
+  "out": 153.923
  },
  {
   "id": "C2",
@@ -194,12 +194,12 @@
   "id": "G1",
   "beat": "7 payoff",
   "src": "sep",
-  "in": 131.3,
+  "in": 132.0,
   "speed": 0.5,
   "line": "So the most famous lady in Tom and Jerry...",
   "start": 38.643,
   "dur": 2.209,
-  "out": 132.425
+  "out": 133.125
  },
  {
   "id": "G2",

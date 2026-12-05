@@ -37,3 +37,14 @@ Audience: ages 25 to 34 47.6%, 35 to 44 29.8%, 13 to 17 12.2%; male 59%; **TV 46
 
 ## Short 02: running test (public 2026-12-05 16:00 UTC)
 Test: no CTA at all vs Short 01's 3.4 s ask at 17.7 s. Measure: retention at 17 to 21 s, average % viewed, subs per 1K views. Results go here at 24 h and 72 h.
+
+## Short 03: "Tom and Jerry's Owner Never Had a Name 😳" (built 2026-12-05, not yet public)
+- **Topic:**
+  - Tom and Jerry is the most reliable franchise in topic_radar: 42% of its Shorts are hits, across 5 channels.
+  - The hidden-face claim already hit on 3 channels (36.9x, 9.0x, 2.7x). Our new angle: she was never named.
+- **Pace:** first Short at 183 wpm (Liam speed 1.0 body / 1.1 hook). Shorts 01 and 02 ran at about 199. Tests whether the hits' slower pace (176) holds viewers longer.
+- **CTA test 3:** nothing spoken. A silent subscribe animation plays in the last 2 s, over the hold on her face. Compare with 01 (spoken mid-video) and 02 (none).
+- **Craft notes:**
+  - **Clip boundaries:** check every clip for scene changes before rendering. The frame-difference check found 3 clips that opened on a neighbouring shot (B1, C1, G1). The contact sheet at 2 s intervals missed them.
+  - **Years:** spell them out in the voice text ("nineteen-forty") and map them back to digits in the captions. ElevenLabs then reads them right, and the word count stays aligned for retime.
+  - **Comparison footage:** a 1950 vs 1966 side-by-side source can be stacked top and bottom for 9:16 (`panel: stack` in cut.py).
