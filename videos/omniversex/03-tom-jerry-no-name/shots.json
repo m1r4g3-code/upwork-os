@@ -6,9 +6,9 @@
   "in": 139.6,
   "speed": 1,
   "line": "Tom and Jerry's owner never had a name.",
-  "start": 0,
-  "dur": 2.947,
-  "out": 142.567
+  "start": 0.0,
+  "dur": 1.96,
+  "out": 141.58
  },
  {
   "id": "A2",
@@ -17,9 +17,9 @@
   "in": 141.9,
   "speed": 1,
   "line": "Not once.",
-  "start": 2.947,
-  "dur": 0.924,
-  "out": 142.844
+  "start": 1.96,
+  "dur": 0.872,
+  "out": 142.792
  },
  {
   "id": "B1",
@@ -27,10 +27,10 @@
   "src": "mc",
   "in": 128.0,
   "speed": 1,
-  "line": "Nineteen cartoons, from 1940 to 1952,",
-  "start": 3.871,
-  "dur": 2.272,
-  "out": 130.292
+  "line": "Nineteen cartoons, from nineteen-forty to nineteen-fifty-two,",
+  "start": 2.832,
+  "dur": 3.486,
+  "out": 131.506
  },
  {
   "id": "B2",
@@ -39,9 +39,9 @@
   "in": 157.6,
   "speed": 1,
   "line": "and nobody on screen ever calls her anything.",
-  "start": 6.143,
-  "dur": 2.947,
-  "out": 160.567
+  "start": 6.318,
+  "dur": 2.185,
+  "out": 159.805
  },
  {
   "id": "B3",
@@ -50,9 +50,9 @@
   "in": 114.6,
   "speed": 1,
   "line": "The studio's own papers just said \"the maid.\"",
-  "start": 9.09,
-  "dur": 2.947,
-  "out": 117.567
+  "start": 8.503,
+  "dur": 2.253,
+  "out": 116.873
  },
  {
   "id": "C1",
@@ -61,9 +61,9 @@
   "in": 152.3,
   "speed": 1,
   "line": "And we barely saw her.",
-  "start": 12.037,
-  "dur": 1.935,
-  "out": 154.255
+  "start": 10.756,
+  "dur": 1.303,
+  "out": 153.623
  },
  {
   "id": "C2",
@@ -72,9 +72,9 @@
   "in": 155.6,
   "speed": 1,
   "line": "Every shot stops at her shoulders.",
-  "start": 13.972,
-  "dur": 2.272,
-  "out": 157.892
+  "start": 12.059,
+  "dur": 1.895,
+  "out": 157.515
  },
  {
   "id": "C3",
@@ -83,9 +83,9 @@
   "in": 163.4,
   "speed": 1,
   "line": "Slippers, apron, a broom. That's it.",
-  "start": 16.244,
-  "dur": 2.272,
-  "out": 165.692
+  "start": 13.954,
+  "dur": 2.889,
+  "out": 166.309
  },
  {
   "id": "D1",
@@ -94,20 +94,20 @@
   "in": 130.4,
   "speed": 1,
   "line": "Her face? One cartoon.",
-  "start": 18.516,
-  "dur": 1.598,
-  "out": 132.018
+  "start": 16.843,
+  "dur": 1.735,
+  "out": 132.155
  },
  {
   "id": "D2",
   "beat": "4 face",
   "src": "sep",
   "in": 132.0,
-  "speed": 0.55,
-  "line": "Saturday Evening Puss, 1950.",
-  "start": 20.114,
-  "dur": 1.598,
-  "out": 132.899
+  "speed": 0.5,
+  "line": "Saturday Evening Puss, nineteen-fifty.",
+  "start": 18.578,
+  "dur": 2.246,
+  "out": 133.143
  },
  {
   "id": "D3",
@@ -116,9 +116,9 @@
   "in": 133.15,
   "speed": 0.12,
   "line": "A few frames... then gone.",
-  "start": 21.712,
-  "dur": 1.935,
-  "out": 133.402
+  "start": 20.824,
+  "dur": 2.2,
+  "out": 133.434
  },
  {
   "id": "E1",
@@ -127,9 +127,9 @@
   "in": 153.6,
   "speed": 1,
   "line": "So where did \"Mammy Two Shoes\" come from?",
-  "start": 23.647,
-  "dur": 2.947,
-  "out": 156.567
+  "start": 23.024,
+  "dur": 2.476,
+  "out": 156.096
  },
  {
   "id": "E2",
@@ -137,10 +137,10 @@
   "src": "cmp",
   "in": 26.0,
   "speed": 1,
-  "line": "An animator wrote it in a 1975 magazine article.",
-  "start": 26.594,
-  "dur": 3.284,
-  "out": 29.304,
+  "line": "An animator wrote it in a nineteen-seventy-five magazine article.",
+  "start": 25.5,
+  "dur": 3.416,
+  "out": 29.436,
   "panel": "left"
  },
  {
@@ -150,9 +150,9 @@
   "in": 42.0,
   "speed": 1,
   "line": "He'd borrowed it from an old Disney model sheet,",
-  "start": 29.878,
-  "dur": 3.284,
-  "out": 45.304,
+  "start": 28.916,
+  "dur": 2.243,
+  "out": 44.263,
   "panel": "left"
  },
  {
@@ -162,9 +162,9 @@
   "in": 125.0,
   "speed": 1,
   "line": "and later he apologized for it.",
-  "start": 33.162,
-  "dur": 2.272,
-  "out": 127.292
+  "start": 31.159,
+  "dur": 1.894,
+  "out": 126.914
  },
  {
   "id": "F1",
@@ -173,9 +173,9 @@
   "in": 10.5,
   "speed": 1,
   "line": "Then the TV versions drew a different woman right over her.",
-  "start": 35.434,
-  "dur": 3.958,
-  "out": 14.478,
+  "start": 33.053,
+  "dur": 3.404,
+  "out": 13.924,
   "panel": "stack"
  },
  {
@@ -185,9 +185,9 @@
   "in": 56.0,
   "speed": 1,
   "line": "New body. New voice.",
-  "start": 39.392,
-  "dur": 1.598,
-  "out": 57.618,
+  "start": 36.457,
+  "dur": 2.186,
+  "out": 58.206,
   "panel": "stack"
  },
  {
@@ -197,9 +197,9 @@
   "in": 131.3,
   "speed": 0.5,
   "line": "So the most famous lady in Tom and Jerry...",
-  "start": 40.99,
-  "dur": 3.284,
-  "out": 132.962
+  "start": 38.643,
+  "dur": 2.209,
+  "out": 132.425
  },
  {
   "id": "G2",
@@ -208,8 +208,8 @@
   "in": 133.21,
   "speed": 0.02,
   "line": "is the one we never really got to see.",
-  "start": 44.274,
-  "dur": 3.284,
-  "out": 133.296
+  "start": 40.852,
+  "dur": 2.081,
+  "out": 133.272
  }
 ]
