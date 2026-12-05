@@ -21,7 +21,7 @@ import urllib.error
 from pathlib import Path
 from datetime import datetime
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[2].parent))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 try:
     import config
