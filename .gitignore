@@ -39,3 +39,6 @@ Yt_cookies.json
 # Environment
 .env
 token_drive.json
+
+# YoutubeOS engine (its own private repo)
+youtube-os/
