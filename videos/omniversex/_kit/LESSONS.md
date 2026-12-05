@@ -5,6 +5,10 @@ Every new script and upload is checked against this list before voice or edit wo
 ## Short 01: "Why EVERY Minion Wears Goggles 😳" (gyQyDXIHyhI, public 2026-12-04 00:05 UTC)
 First 15 h: 4,817 views, 25.9 h watch time (about 19 s per view on 38.6 s, so about 50% watched), +10 subs, 53 likes. vidIQ's 14-day "typical" forecast was 1.9K; it beat that in under a day.
 
+**Studio at about 25 h (2026-12-05, screenshots):** 8,912 views / 4,738 engaged (53%), stayed to watch 77.8% vs swiped 22.2%, **average 70.3% viewed (0:27 of 0:39)**, +18 subs (about 3.8 per 1K engaged views), 81 likes, 2 shares, 663 views in the last hour (575 from the Shorts feed). The earlier "about 50% watched" was computed from lagging API numbers and was wrong.
+Retention read off the curve: 0:13 to 0:17, 80 to 72% (2 pts/s); **0:17 to 0:23, 72 to about 53% (3.2 pts/s, the CTA window 17.7 to 21.0 s)**; 0:23 to the end, about 53 to 45% (0.5 pts/s). The CTA costs about 8 to 10 extra points; past it, viewers stay to the end.
+Audience: ages 25 to 34 47.6%, 35 to 44 29.8%, 13 to 17 12.2%; male 59%; **TV 46.5% of watch time, co-view 1.58** (likely parents with kids); US 25.4%, **Philippines 24.3%**, India 5.6%, Malaysia 4.2%, Canada 2.6%.
+
 ### Keep (worked)
 1. **Hidden Pixel opening** (cover frames 0 to 2, blur drop, hit on the first word). YouTube's three test batches in hours 1 to 3 each passed (0 > 550 > 900 > 1,300), then it got a wider second push.
 2. **Proven topic + detective structure** (obvious answer, suspects killed by real scenes).
@@ -12,9 +16,9 @@ First 15 h: 4,817 views, 25.9 h watch time (about 19 s per view on 38.6 s, so ab
 
 ### Fix (mistakes, with evidence)
 1. **The payoff must answer the exact question in the title.** Title asked WHY; the payoff answered WHO made them. Viewer comment 11:06: "Nobody still tells me why". Rule: write the title question at the top of the script and check that the payoff line answers it word for word.
-2. **No mid-video subscribe ask. If there's a CTA at all: 2 s max, before 10 s, themed.** Ours ran 3.4 s at 17.7 to 21.0 s, which is the flop pattern from our own teardown (Max Volt 222K, Unknown Lore 60K put theirs at 13 to 14 s). Average view of about 19 s lands right on it. PENDING: confirm the cliff on the retention graph.
+2. **No mid-video subscribe ask. If there's a CTA at all: 2 s max, before 10 s, themed.** Ours ran 3.4 s at 17.7 to 21.0 s, which is the flop pattern from our own teardown (Max Volt 222K, Unknown Lore 60K put theirs at 13 to 14 s). CONFIRMED 2026-12-05: retention drops 1.6x faster during the CTA window (17 to 23 s) than before it, then flattens. A dip, not a cliff.
 3. **No vague loop ending.** "And now you know why..." restated instead of punching. End on the payoff line itself.
-4. **Give the first 12 h US daytime: go public about 14:00 to 16:00 UTC (9 to 11 am New York, 3 to 5 pm Lagos).** We went public at 00:05 UTC (7 pm New York): the test batches used up the US evening, hours 3.5 to 8 (10:30 pm to 3 am New York) were flat at about 1,400 to 1,600, and growth came back from 08:00 UTC (Europe morning), faster from 11:00 UTC (US morning). PENDING: the country split; if most views are Europe or Asia, shift this.
+4. **Give the first 12 h US daytime: go public about 14:00 to 16:00 UTC (9 to 11 am New York, 3 to 5 pm Lagos).** We went public at 00:05 UTC (7 pm New York): the test batches used up the US evening, hours 3.5 to 8 (10:30 pm to 3 am New York) were flat at about 1,400 to 1,600, and growth came back from 08:00 UTC (Europe morning), faster from 11:00 UTC (US morning). Country split 2026-12-05: US 25.4%, Philippines 24.3%. The 08:00 UTC rebound was Philippines evening, not Europe. Best overlap is about 14:00 UTC (US morning + Manila 10 pm).
 5. **Don't repeat the exact question competitors already answered** unless our answer is new. Short 01 copied Wentworth's payoff (Minions invented goggles); a new angle needs a new answer.
 
 ## Pre-publish checklist
